@@ -1,0 +1,1860 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>發票中心 v4.3 (L3 SLA 24hr 警示代理人及會計主管)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+TC:wght@300;400;500;600&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<style>
+:root {
+  --blue: #2563EB; --blue-hover: #1D4ED8; --blue-lt: #EFF6FF;
+  --green: #10B981; --green-hover: #059669; --green-lt: #ECFDF5;
+  --amber: #F59E0B; --amber-hover: #D97706; --amber-lt: #FFFBEB;
+  --red: #EF4444; --red-hover: #DC2626; --red-lt: #FEF2F2;
+  --purple: #8B5CF6; --purple-hover: #7C3AED; --purple-lt: #F5F3FF;
+  --gray0: #F8FAFC; --gray1: #F1F5F9; --gray2: #E2E8F0;
+  --gray3: #94A3B8; --gray4: #64748B; --text-main: #0F172A; --text-sub: #475569;
+  --border: #E2E8F0; --card: #FFFFFF; --bg: #F8FAFC;
+  --font: 'IBM Plex Sans TC', sans-serif;
+  --mono: 'IBM Plex Mono', monospace;
+  --shadow: 0 1px 3px rgba(0,0,0,0.05), 0 1px 2px rgba(0,0,0,0.03);
+  --r: 6px; --r2: 12px;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { height: 100vh; width: 100vw; font-family: var(--font); font-size: 13px; color: var(--text-main); background: var(--bg); overflow: hidden; }
+
+/* ── Layout ── */
+.app { display: flex; height: 100%; width: 100%; overflow: hidden; }
+.sidebar { width: 140px; min-width: 140px; background: var(--card); border-right: 1px solid var(--border); display: flex; flex-direction: column; z-index: 20; flex-shrink: 0; overflow: hidden; }
+.sb-logo { padding: 20px 16px 16px; border-bottom: 1px solid var(--border); }
+.sb-logo .title { font-size: 16px; font-weight: 700; line-height: 1.4; color: var(--blue-hover); letter-spacing: 1px; }
+.sb-logo .ver { font-size: 11px; color: var(--gray4); margin-top: 4px; font-family: var(--mono); }
+.sb-nav { flex: 1; padding: 12px 0; overflow-y: auto; overflow-x: hidden; min-height: 0; }
+.sb-group { font-size: 11px; color: var(--gray4); font-weight: 600; padding: 12px 16px 6px; text-transform: uppercase; letter-spacing: 1px; }
+.sb-item { display: flex; align-items: center; gap: 6px; padding: 9px 12px; color: var(--text-sub); cursor: pointer; transition: 0.2s; border-left: 3px solid transparent; font-weight: 500; font-size: 11px; }
+.sb-item:hover { background: var(--gray0); color: var(--blue); }
+.sb-item.active { background: var(--blue-lt); color: var(--blue); border-left-color: var(--blue); font-weight: 600; }
+.sb-item .icon { width: 16px; text-align: center; font-size: 14px; }
+.sb-item .badge { margin-left: auto; background: var(--red); color: white; padding: 2px 6px; border-radius: 10px; font-size: 10px; font-weight: 600; font-family: var(--mono); }
+.sb-footer { padding: 16px; border-top: 1px solid var(--border); font-size: 11px; color: var(--gray4); background: var(--gray0); flex-shrink: 0; }
+.sb-footer .user { color: var(--text-main); font-weight: 600; margin-bottom: 2px; font-size: 12px; }
+
+.main { flex: 1; display: flex; flex-direction: column; min-width: 0; height: 100%; overflow: hidden; }
+.topbar { height: 56px; flex-shrink: 0; background: var(--card); border-bottom: 1px solid var(--border); display: flex; align-items: center; justify-content: space-between; padding: 0 20px; box-shadow: var(--shadow); z-index: 10; }
+.topbar .page-title { font-size: 16px; font-weight: 600; }
+.btn { padding: 6px 14px; border-radius: var(--r); font-family: var(--font); font-size: 12px; font-weight: 500; cursor: pointer; transition: 0.2s; border: 1px solid transparent; white-space: nowrap; flex-shrink: 0; }
+.btn-outline { background: white; border-color: var(--border); color: var(--text-main); }
+.btn-outline:hover { background: var(--gray0); border-color: var(--gray3); }
+.btn-primary { background: var(--blue); color: white; border-color: var(--blue); }
+.btn-primary:hover { background: var(--blue-hover); border-color: var(--blue-hover); }
+.btn-primary:disabled { background: var(--gray2); border-color: var(--gray2); color: var(--gray4); cursor: not-allowed; }
+.btn-purple { background: var(--purple); color: white; border-color: var(--purple); }
+.btn-purple:hover { background: var(--purple-hover); border-color: var(--purple-hover); }
+.btn-purple:disabled { background: var(--gray2); border-color: var(--gray2); color: var(--gray4); cursor: not-allowed; }
+.btn-green { background: var(--green); color: white; border-color: var(--green); }
+.btn-green:hover:not(:disabled) { background: var(--green-hover); border-color: var(--green-hover); }
+.btn-green:disabled { background: var(--gray2); border-color: var(--gray2); color: var(--gray4); cursor: not-allowed; }
+
+.content { flex: 1; overflow: hidden; padding: 8px 10px; display: flex; flex-direction: column; min-height: 0; }
+.screen { display: none; flex: 1; min-height: 0; flex-direction: column; overflow: hidden; }
+.screen.active { display: flex; }
+
+.chip { display: inline-block; padding: 2px 8px; border-radius: 4px; font-size: 11px; font-weight: 600; white-space: nowrap; }
+.chip-green { background: var(--green-lt); color: var(--green-hover); }
+.chip-amber { background: var(--amber-lt); color: var(--amber-hover); }
+.chip-red { background: var(--red-lt); color: var(--red-hover); }
+.chip-blue { background: var(--blue-lt); color: var(--blue-hover); }
+.chip-purple { background: var(--purple-lt); color: var(--purple-hover); }
+.chip-gray { background: var(--gray2); color: var(--gray4); }
+.mono { font-family: var(--mono); }
+
+
+/* ── L2.5 PO Owner Screen ── */
+.l25-wrap { flex:1; display:grid; grid-template-columns:minmax(180px,220px) 1fr minmax(280px,340px); gap:0; border:1px solid var(--border); border-radius:var(--r2); overflow:hidden; background:var(--card); box-shadow:var(--shadow); min-height:0; }
+.l25-queue { border-right:1px solid var(--border); display:flex; flex-direction:column; min-height:0; }
+.l25-preview { border-right:1px solid var(--border); background:var(--gray1); display:flex; flex-direction:column; min-height:0; }
+.l25-form { display:flex; flex-direction:column; min-height:0; overflow:hidden; }
+.l25-qhdr { padding:10px 16px; border-bottom:1px solid var(--border); background:var(--amber-lt); font-weight:600; font-size:12px; display:flex; justify-content:space-between; align-items:center; flex-shrink:0; color:var(--amber-hover); }
+.l25-item { padding:12px 16px; border-bottom:1px solid var(--gray1); cursor:pointer; transition:0.15s; }
+.l25-item:hover { background:var(--amber-lt); }
+.l25-item.active { background:var(--amber-lt); border-left:3px solid var(--amber); padding-left:13px; }
+.l25-fhdr { padding:10px 16px; border-bottom:1px solid var(--border); background:var(--gray0); font-weight:600; font-size:13px; display:flex; align-items:center; justify-content:space-between; flex-shrink:0; }
+.l25-scroll { flex:1; overflow-y:auto; padding:14px; }
+.sla-bar { background:var(--amber-lt); border:1px solid var(--amber); border-radius:var(--r); padding:8px 12px; margin-bottom:12px; font-size:12px; }
+.sla-bar .sla-t { font-family:var(--mono); font-weight:700; font-size:18px; color:var(--amber-hover); }
+.po-confirm-row { display:flex; gap:6px; align-items:center; background:var(--gray0); padding:8px; border-radius:var(--r); border:1px solid var(--border); margin-bottom:8px; }
+.po-confirm-row select { flex:1; padding:5px 8px; border:1px solid var(--border); border-radius:4px; font-size:12px; font-family:var(--font); background:#fff; }
+.po-confirm-row input { width:100px; padding:5px 8px; border:1px solid var(--border); border-radius:4px; font-size:12px; font-family:var(--mono); text-align:right; background:#fff; }
+.po-amt-check { font-size:12px; margin-bottom:10px; padding:6px 10px; border-radius:var(--r); }
+.scope-note { background:var(--blue-lt); border-left:3px solid var(--blue); padding:8px 10px; border-radius:0 4px 4px 0; font-size:11px; color:var(--blue-hover); margin-bottom:10px; }
+
+/* ── PO Card Selection (L2.5 enhanced) ── */
+.po-search-wrap { display:flex; align-items:center; gap:6px; background:var(--gray0); border:1px solid var(--border); border-radius:var(--r); padding:5px 8px; margin-bottom:8px; }
+.po-search-wrap input { flex:1; border:none; background:transparent; font-size:12px; font-family:var(--font); color:var(--text-main); outline:none; }
+.po-search-wrap .search-ico { color:var(--gray3); font-size:13px; }
+.po-card-list { display:flex; flex-direction:column; gap:6px; margin-bottom:8px; max-height:220px; overflow-y:auto; }
+.po-card { border:1px solid var(--border); border-radius:var(--r); background:var(--card); padding:8px 10px; cursor:pointer; transition:0.15s; position:relative; }
+.po-card:hover { border-color:var(--blue); background:var(--blue-lt); }
+.po-card.selected { border-color:var(--blue); background:var(--blue-lt); box-shadow:0 0 0 2px rgba(37,99,235,0.15); }
+.po-card.ocr-match { border-color:var(--amber); }
+.po-card.ocr-match:hover, .po-card.ocr-match.selected { border-color:var(--blue); }
+.po-card-top { display:flex; align-items:center; gap:6px; margin-bottom:5px; }
+.po-card-no { font-family:var(--mono); font-weight:700; font-size:13px; color:var(--text-main); }
+.po-ocr-badge { font-size:10px; background:var(--amber-lt); color:var(--amber-hover); border:1px solid var(--amber); padding:1px 6px; border-radius:3px; font-weight:600; }
+.po-card-item { font-size:11px; color:var(--text-sub); margin-bottom:5px; }
+.po-card-meta { display:flex; gap:10px; font-size:11px; align-items:center; }
+.po-card-date { color:var(--gray3); }
+.po-avail-bar-wrap { flex:1; }
+.po-avail-bar-bg { background:var(--gray2); border-radius:99px; height:5px; overflow:hidden; }
+.po-avail-bar-fill { height:100%; background:var(--green); border-radius:99px; transition:width 0.3s; }
+.po-avail-text { font-size:10px; font-family:var(--mono); font-weight:600; color:var(--green-hover); white-space:nowrap; }
+.po-avail-text.tight { color:var(--amber-hover); }
+.po-avail-text.full { color:var(--green-hover); }
+.po-card-check { position:absolute; top:8px; right:8px; width:16px; height:16px; border-radius:50%; border:2px solid var(--gray2); background:#fff; display:flex; align-items:center; justify-content:center; font-size:9px; transition:0.15s; }
+.po-card.selected .po-card-check { background:var(--blue); border-color:var(--blue); color:white; }
+.po-split-row { display:flex; gap:6px; align-items:center; background:var(--gray0); padding:8px; border-radius:var(--r); border:1px solid var(--border); margin-bottom:6px; }
+.po-split-row .ps-label { font-family:var(--mono); font-size:12px; font-weight:600; flex:1; color:var(--text-main); }
+.po-split-row input { width:110px; padding:5px 8px; border:1px solid var(--border); border-radius:4px; font-size:12px; font-family:var(--mono); text-align:right; background:#fff; }
+.po-split-row input:focus { outline:none; border-color:var(--blue); }
+
+/* ── Dashboard & Tables ── */
+.dash-scroll, .table-wrap, .df-scroll, .dq-list, .dp-body, .batch-sections { overflow-y: auto; overflow-x: hidden; min-height: 0; }
+.dash-scroll { flex: 1; padding-right: 4px; display: flex; flex-direction: column; }
+.metrics { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; margin-bottom: 16px; flex-shrink: 0; }
+.metric { background: var(--card); border: 1px solid var(--border); border-radius: var(--r2); padding: 16px; box-shadow: var(--shadow); }
+.metric .m-label { font-size: 12px; color: var(--text-sub); margin-bottom: 8px; font-weight: 500; }
+.metric .m-val { font-size: 24px; font-weight: 600; line-height: 1; margin-bottom: 6px; font-family: var(--mono); }
+.metric .m-sub { font-size: 11px; color: var(--gray4); }
+.metric.accent-green { border-top: 4px solid var(--green); }
+.metric.accent-blue  { border-top: 4px solid var(--blue); }
+.metric.accent-amber { border-top: 4px solid var(--amber); }
+.metric.accent-red   { border-top: 4px solid var(--red); }
+.charts-row { display: grid; grid-template-columns: 2fr 1fr; gap: 16px; margin-bottom: 16px; flex-shrink: 0; }
+.chart-card { background: var(--card); border: 1px solid var(--border); border-radius: var(--r2); padding: 16px; box-shadow: var(--shadow); }
+.card-title { font-size: 13px; font-weight: 600; margin-bottom: 12px; color: var(--text-main); }
+
+.table-card { background: var(--card); border: 1px solid var(--border); border-radius: var(--r2); display: flex; flex-direction: column; overflow: hidden; box-shadow: var(--shadow); flex: 1; min-height: 0; }
+.tc-header { padding: 12px 16px; border-bottom: 1px solid var(--border); display: flex; justify-content: space-between; align-items: center; background: var(--card); flex-shrink: 0; }
+.table-wrap { flex: 1; }
+table { width: 100%; border-collapse: collapse; font-size: 12px; }
+thead tr { background: var(--gray0); position: sticky; top: 0; z-index: 1; }
+th { padding: 10px 16px; text-align: left; font-weight: 600; color: var(--text-sub); border-bottom: 1px solid var(--border); white-space: nowrap; }
+td { padding: 10px 16px; border-bottom: 1px solid var(--gray1); vertical-align: middle; }
+tr:last-child td { border-bottom: none; }
+tr:hover td { background: var(--gray0); }
+.act-link { color: var(--blue); cursor: pointer; font-weight: 500; text-decoration: none; }
+.act-link:hover { text-decoration: underline; color: var(--blue-hover); }
+.doc-link { display: inline-flex; align-items: center; gap: 3px; color: var(--blue); font-size: 11px; font-weight: 500; text-decoration: none; padding: 2px 7px; border: 1px solid var(--blue); border-radius: 4px; background: var(--blue-lt); white-space: nowrap; transition: 0.15s; }
+.doc-link:hover { background: var(--blue); color: #fff; text-decoration: none; }
+.doc-link-sm { display: inline-flex; align-items: center; gap: 2px; color: var(--blue); font-size: 10px; font-weight: 500; text-decoration: none; white-space: nowrap; }
+.doc-link-sm:hover { text-decoration: underline; color: var(--blue-hover); }
+
+.search-bar { background: var(--card); border: 1px solid var(--border); border-radius: var(--r2); padding: 16px; margin-bottom: 16px; display: grid; grid-template-columns: repeat(6, 1fr) auto; gap: 16px; align-items: end; box-shadow: var(--shadow); flex-shrink: 0; }
+.search-bar label { display: block; font-size: 11px; color: var(--text-sub); margin-bottom: 6px; font-weight: 600; }
+
+/* ── L3 Accounting Desk ── */
+.desk-wrap { flex: 1; display: grid; grid-template-columns: minmax(180px, 220px) minmax(260px, 1fr) minmax(300px, 380px); gap: 0; border: 1px solid var(--border); border-radius: var(--r2); overflow: hidden; background: var(--card); box-shadow: var(--shadow); min-height: 0; }
+.desk-queue, .desk-preview, .desk-form { display: flex; flex-direction: column; height: 100%; min-height: 0; min-width: 0; overflow: hidden; }
+.desk-queue { border-right: 1px solid var(--border); background: var(--card); }
+.dq-hdr { padding: 12px 16px; border-bottom: 1px solid var(--border); background: var(--gray0); font-weight: 600; font-size: 12px; color: var(--text-sub); display: flex; justify-content: space-between; align-items: center; flex-shrink: 0; }
+.dq-item { padding: 12px 16px; border-bottom: 1px solid var(--gray1); cursor: pointer; transition: 0.15s; background: var(--card); }
+.dq-item:hover { background: var(--blue-lt); }
+.dq-item.active { background: var(--blue-lt); border-left: 3px solid var(--blue); padding-left: 13px; }
+.di-inv { font-family: var(--mono); font-size: 13px; font-weight: 600; color: var(--text-main); display: flex; justify-content: space-between; }
+.di-ven { font-size: 12px; color: var(--gray4); margin: 4px 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.di-amt { font-size: 12px; font-family: var(--mono); font-weight: 500; }
+
+.desk-preview { border-right: 1px solid var(--border); background: var(--gray1); }
+.dp-hdr { padding: 10px 16px; border-bottom: 1px solid var(--border); background: var(--card); display: flex; justify-content: space-between; align-items: center; flex-shrink: 0; gap: 8px; flex-wrap: wrap; }
+.dp-body { padding: 20px; display: flex; justify-content: center; align-items: flex-start; }
+.inv-paper { width: 100%; max-width: 420px; min-width: 240px; background: #fff; border: 1px solid var(--gray2); border-radius: 4px; padding: 24px 20px; box-shadow: 0 4px 12px rgba(0,0,0,0.06); position: relative; }
+.ip-title { text-align: center; font-weight: 600; font-size: 16px; border-bottom: 2px solid #000; padding-bottom: 8px; margin-bottom: 16px; letter-spacing: 2px; }
+.ip-row { display: flex; justify-content: space-between; margin-bottom: 6px; font-size: 12px; }
+.ip-label { color: var(--text-sub); }
+.ip-val { font-family: var(--mono); font-weight: 500; }
+.ip-hi { border: 2px solid var(--red); background: rgba(239,68,68,0.1); padding: 0 4px; border-radius: 4px; color: var(--red-hover); }
+
+.desk-form { background: var(--card); }
+.df-hdr { padding: 12px 16px; border-bottom: 1px solid var(--border); background: var(--gray0); display: flex; justify-content: space-between; align-items: center; font-weight: 600; font-size: 13px; flex-shrink: 0; }
+.df-scroll { padding: 16px; }
+.df-alert { margin-bottom: 16px; padding: 10px 12px; border-radius: var(--r); font-size: 12px; line-height: 1.5; border-left: 4px solid transparent; word-break: break-word; }
+.df-alert strong { display: block; margin-bottom: 4px; font-weight: 600; }
+.alert-amber { background: var(--amber-lt); border-left-color: var(--amber); color: #92400e; }
+.alert-red { background: var(--red-lt); border-left-color: var(--red); color: #991b1b; }
+.alert-blue { background: var(--blue-lt); border-left-color: var(--blue); color: #1e3a8a; }
+.alert-green { background: var(--green-lt); border-left-color: var(--green); color: #064e3b; }
+.alert-purple { background: var(--purple-lt); border-left-color: var(--purple); color: #4c1d95; }
+
+.df-sec { margin-bottom: 16px; }
+.df-sec-title { font-size: 11px; font-weight: 600; color: var(--text-sub); border-bottom: 1px solid var(--gray1); padding-bottom: 4px; margin-bottom: 10px; }
+.df-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.df-field label { display: block; font-size: 11px; color: var(--gray4); margin-bottom: 4px; }
+.df-field .fval { font-size: 13px; font-weight: 500; word-break: break-all; }
+.f-input { width: 100%; font-size: 12px; padding: 6px 10px; border: 1px solid var(--border); border-radius: var(--r); background: var(--gray0); color: var(--text-main); font-family: var(--font); box-sizing: border-box; }
+.f-input:focus:not(:disabled) { outline: none; border-color: var(--blue); background: #fff; box-shadow: 0 0 0 2px var(--blue-lt); }
+.f-input:disabled { background: var(--gray2); color: var(--gray4); cursor: not-allowed; opacity: 1; } 
+
+.tax-box { display: flex; align-items: center; border: 1px solid var(--border); border-radius: var(--r); overflow: hidden; max-width: 120px; }
+.tax-box button { width: 32px; height: 28px; border: none; background: var(--gray0); cursor: pointer; font-size: 16px; display: flex; align-items: center; justify-content: center; }
+.tax-box button:hover:not(:disabled) { background: var(--blue-lt); color: var(--blue); }
+.tax-box button:disabled { color: var(--gray2); cursor: not-allowed; }
+.tax-box span { flex: 1; text-align: center; font-family: var(--mono); font-size: 12px; font-weight: 600; border-left: 1px solid var(--border); border-right: 1px solid var(--border); background: #fff; line-height: 28px; }
+
+.po-split-item { display: flex; gap: 6px; align-items: center; background: var(--gray0); padding: 6px; border-radius: var(--r); border: 1px solid var(--border); margin-bottom: 8px;}
+.po-split-item select { flex: 1; min-width: 0; padding: 4px; }
+.po-split-item input { max-width: 70px; flex-shrink: 0; text-align: right; font-family: var(--mono); font-weight: 600; padding: 4px; }
+
+.df-footer { flex-shrink: 0; padding: 12px 16px; background: var(--card); border-top: 1px solid var(--border); display: flex; gap: 8px; z-index: 5; }
+.btn-block { flex: 1; padding: 8px; font-size: 12px; font-weight: 600; text-align: center; }
+
+/* ── Dynamic Routing Radio ── */
+.radio-group { display: flex; gap: 12px; margin-bottom: 12px; }
+.radio-label { display: flex; align-items: center; gap: 6px; font-size: 12px; cursor: pointer; padding: 6px 10px; border: 1px solid var(--border); border-radius: var(--r); background: var(--card); transition: 0.2s; flex: 1; justify-content: center; font-weight: 500; }
+.radio-label input { display: none; }
+.radio-label:has(input:checked) { border-color: var(--blue); background: var(--blue-lt); color: var(--blue-hover); }
+.radio-label:has(input[value="FI"]:checked) { border-color: var(--purple); background: var(--purple-lt); color: var(--purple-hover); }
+.radio-label:has(input:disabled) { opacity: 0.6; cursor: not-allowed; }
+
+/* ── Batch Import Screen ── */
+.batch-wrap { flex:1; display:grid; grid-template-columns:1fr 220px; gap:0; border:1px solid var(--border); border-radius:var(--r2); overflow:hidden; background:var(--card); box-shadow:var(--shadow); min-height:0; }
+.batch-main { display:flex; flex-direction:column; border-right:1px solid var(--border); min-height:0; overflow:hidden; }
+.batch-toolbar { padding:10px 16px; border-bottom:1px solid var(--border); background:var(--gray0); display:flex; align-items:center; gap:8px; flex-shrink:0; flex-wrap:wrap; }
+.batch-toolbar .tb-stat { font-size:12px; color:var(--text-sub); flex:1; }
+.batch-toolbar .tb-stat strong { color:var(--text-main); font-family:var(--mono); }
+.batch-sections { flex:1; overflow-y:auto; overflow-x:auto; min-height:0; display:flex; flex-direction:column; }
+.batch-section-hdr { padding:8px 16px; font-size:11px; font-weight:700; display:flex; align-items:center; gap:8px; border-bottom:1px solid var(--border); flex-shrink:0; position:sticky; top:0; z-index:2; background:inherit; min-width:max-content; }
+.batch-section-ok  { background:var(--green-lt); color:var(--green-hover); border-top:3px solid var(--green); }
+.batch-section-err { background:var(--amber-lt); color:var(--amber-hover); border-top:3px solid var(--amber); margin-top:0; }
+.batch-tbl { width:100%; border-collapse:collapse; font-size:12px; min-width:680px; }
+.batch-tbl th { padding:7px 8px; text-align:left; font-weight:600; color:var(--text-sub); border-bottom:1px solid var(--border); background:var(--gray0); white-space:nowrap; position:sticky; top:36px; z-index:1; }
+.batch-tbl td { padding:7px 8px; border-bottom:1px solid var(--gray1); vertical-align:middle; cursor:pointer; }
+.batch-tbl td:last-child { max-width:130px; min-width:0; white-space:normal; word-break:break-all; font-size:11px; color:var(--text-sub); }
+.batch-tbl tr.ok-row:hover td { background:var(--gray0); }
+.batch-tbl tr.ok-row.sel td { background:#EFF6FF; }
+.batch-tbl tr.active-preview td { background:var(--blue-lt) !important; }
+.batch-tbl tr.err-row td { cursor:default; }
+.batch-tbl tr.err-row:hover td { background:var(--amber-lt); }
+.row-cb { width:14px; height:14px; accent-color:var(--blue); cursor:pointer; }
+.batch-preview { display:flex; flex-direction:column; background:var(--gray1); min-height:0; overflow:hidden; }
+.bp-hdr { padding:8px 12px; border-bottom:1px solid var(--border); background:var(--card); display:flex; justify-content:space-between; align-items:center; flex-shrink:0; }
+.bp-body { flex:1; overflow:hidden; padding:8px; display:flex; flex-direction:column; align-items:center; justify-content:flex-start; }
+.bp-empty { flex:1; display:flex; flex-direction:column; align-items:center; justify-content:center; color:var(--gray3); gap:8px; }
+.bp-empty .bp-icon { font-size:36px; }
+/* ── 批次預覽區發票紙張：緊湊樣式 ── */
+#bp-paper { width:100%; }
+#bp-paper .inv-paper { padding:10px 12px; min-width:0; width:100%; box-sizing:border-box; }
+#bp-paper .ip-title { font-size:12px; padding-bottom:5px; margin-bottom:8px; letter-spacing:1px; }
+#bp-paper .ip-row { margin-bottom:3px; font-size:11px; }
+#bp-paper .ip-label { font-size:11px; }
+#bp-paper .ip-val { font-size:11px; word-break:break-all; }
+/* bp-hdr IRN chip 縮小 */
+.bp-hdr .mono { font-size:9px !important; padding:2px 6px !important; max-width:110px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.prog-wrap { display:none; align-items:center; gap:8px; font-size:11px; color:var(--text-sub); min-width:160px; }
+.prog-wrap.show { display:flex; }
+.prog-bar-bg { flex:1; background:var(--gray2); border-radius:99px; height:7px; overflow:hidden; }
+.prog-bar-fill { height:100%; background:var(--green); width:0%; transition:width 0.25s; }
+
+/* Modal & Toast */
+#toast { position: fixed; top: 80px; right: 24px; background: var(--card); border: 1px solid var(--border); border-left: 4px solid var(--green); color: var(--text-main); padding: 12px 20px; border-radius: var(--r); box-shadow: 0 10px 15px -3px rgba(0,0,0,0.1); transform: translateX(150%); transition: 0.3s cubic-bezier(0.4, 0, 0.2, 1); z-index: 100; font-weight: 600; display: flex; align-items: center; gap: 10px; }
+#toast.show { transform: translateX(0); }
+.modal-overlay { display: none; position: fixed; inset: 0; background: rgba(15, 23, 42, 0.6); z-index: 999; align-items: center; justify-content: center; backdrop-filter: blur(2px); }
+.modal-overlay.open { display: flex; }
+.modal-box { background: var(--card); border-radius: var(--r2); padding: 24px; width: 340px; position: relative; box-shadow: 0 20px 25px -5px rgba(0,0,0,0.1); }
+</style>
+</head>
+<body>
+<div class="app">
+
+<aside class="sidebar">
+  <div class="sb-logo">
+    <div class="title">發票中心</div>
+    <div class="ver">v4.3 · L3 24hr警示至代理人及會計主管</div>
+  </div>
+  <nav class="sb-nav">
+    <div class="sb-group">總覽</div>
+    <div class="sb-item" onclick="goto('dashboard', '管理儀表板')">
+      <span class="icon">📊</span> 儀表板
+    </div>
+    <div class="sb-group">採購確認 (L2.5)</div>
+    <div class="sb-item" id="nav-l25" onclick="goto('l25', 'L2.5：採購 PO 確認')">
+      <span class="icon">📋</span> PO 確認
+      <span class="badge" id="nav-l25-badge" style="background:var(--amber)">2</span>
+    </div>
+    <div class="sb-group">發票處理 (L3)</div>
+    <div class="sb-item" id="nav-batch" onclick="goto('batch', '批次匯入過帳')">
+      <span class="icon">📥</span> 批次匯入
+    </div>
+    <div class="sb-item active" id="nav-desk" onclick="goto('desk', 'L3：會計核定')">
+      <span class="icon">⚖️</span> 會計核定
+      <span class="badge" id="nav-badge">7</span>
+    </div>
+    <div class="sb-group">查詢與合規</div>
+    <div class="sb-item" onclick="goto('history', '發票歷程查詢')">
+      <span class="icon">🔍</span> 歷程查詢
+    </div>
+    <div class="sb-item" onclick="goto('audit', '系統稽核軌跡')">
+      <span class="icon">🛡️</span> 稽核軌跡
+    </div>
+  </nav>
+  <div class="sb-footer">
+    <div class="user">王儀婷</div>
+    <div>財務部 · 系統操作員</div>
+  </div>
+</aside>
+
+<div class="main">
+  <header class="topbar">
+    <h2 class="page-title" id="topbar-title">L3：會計核定</h2>
+    <div style="display:flex; gap:8px;">
+      <button class="btn btn-outline" onclick="location.reload()">↺ 重新整理</button>
+      <button class="btn btn-outline">匯出報表</button>
+    </div>
+  </header>
+  
+  <div class="content">
+
+    <div class="screen" id="screen-dashboard">
+      <div class="dash-scroll">
+        <div class="metrics">
+          <div class="metric accent-green"><div class="m-label">今日 STP 自動過帳率</div><div class="m-val" style="color:var(--green)">81.3%</div><div class="m-sub"><span style="color:var(--green)">↑ 1.3%</span> vs 昨日 &nbsp;｜&nbsp; FB60: 8 筆</div></div>
+          <div class="metric accent-blue"><div class="m-label">今日發票總量</div><div class="m-val">247</div><div class="m-sub"><span style="color:var(--green)">↑ 18</span> vs 昨日</div></div>
+          <div class="metric accent-amber"><div class="m-label">待核定發票</div><div class="m-val" style="color:var(--amber)" id="dash-pending">6</div><div class="m-sub">最久擱置 <strong>2.4 小時</strong></div></div>
+          <div class="metric accent-red"><div class="m-label">本月退回廠商</div><div class="m-val" style="color:var(--red)">12</div><div class="m-sub"><span style="color:var(--red)">↑ 3</span> vs 上月</div></div>
+        </div>
+
+        <div class="charts-row">
+          <div class="chart-card">
+            <div class="card-title">近 14 日發票處理量與 STP 率</div>
+            <div style="position:relative;height:180px"><canvas id="chartDaily"></canvas></div>
+          </div>
+          <div class="chart-card">
+            <div class="card-title">本月核定攔截原因</div>
+            <div style="position:relative;height:140px"><canvas id="chartReason"></canvas></div>
+          </div>
+        </div>
+
+        <div class="table-card">
+          <div class="tc-header">
+            <span class="card-title" style="margin:0;">近期處理清單 (包含 STP 成功與異常攔截)</span>
+            <button class="btn btn-outline" onclick="goto('history','發票歷程查詢')">查看全部 →</button>
+          </div>
+          <div class="table-wrap">
+            <table id="dash-table">
+              <thead><tr><th>IRN</th><th>發票號碼</th><th>廠商 / 員工</th><th>金額</th><th>處理類型</th><th>狀態</th><th>操作</th></tr></thead>
+              <tbody></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="screen active" id="screen-desk">
+      <div class="desk-wrap">
+        <div class="desk-queue">
+          <div class="dq-hdr">異常件待核定佇列 <span class="chip chip-red" id="q-count">7</span></div>
+          <div style="padding:6px 12px;font-size:11px;background:var(--amber-lt);border-bottom:1px solid var(--amber);color:var(--amber-hover);display:flex;align-items:center;gap:6px;">
+            <span>⏱</span>
+            <span><strong>L3 SLA：24 工作小時內須核定或退件（不含週末及國定假日）</strong>｜逾時系統自動發警示 Email 至代理人及會計主管</span>
+          </div>
+          <div class="dq-list" id="queue-list"></div>
+        </div>
+
+        <div class="desk-preview">
+          <div class="dp-hdr">
+            <span class="chip chip-green mono" id="pdf-irn">IRN: ---</span>
+            <div style="display:flex; gap:6px; align-items:center;">
+              <a id="btn-view-doc" class="doc-link" href="#" target="_blank" title="查閱原始掃描憑證" style="padding:4px 10px;">📎 原始憑證</a>
+              <button class="btn btn-outline" style="padding:4px 8px;">🔍 放大</button>
+              <button class="btn btn-outline" style="padding:4px 8px;">⬇ 下載</button>
+            </div>
+          </div>
+          <div class="dp-body">
+            <div class="inv-paper">
+              <div style="position:absolute; top:12px; right:12px; font-family:var(--mono); font-size:10px; color:var(--gray3); border:1px solid var(--gray2); padding:2px 4px; border-radius:4px;" id="pdf-wm">---</div>
+              <div class="ip-title">電子計算機統一發票</div>
+              <div class="ip-row"><span class="ip-label">發票號碼</span><span class="ip-val" id="p-inv">---</span></div>
+              <div class="ip-row"><span class="ip-label">發票日期</span><span class="ip-val" id="p-date">---</span></div>
+              <div class="ip-row"><span class="ip-label">賣方統編</span><span class="ip-val" id="p-vat">---</span></div>
+              <div class="ip-row"><span class="ip-label">買方統編</span><span class="ip-val">12345678</span></div>
+              <div style="height:1px;background:var(--gray2);margin:10px 0"></div>
+              <div class="ip-row"><span class="ip-label">品名</span><span id="p-item">---</span></div>
+              <div class="ip-row"><span class="ip-label">單價</span><span class="ip-val" id="p-price">---</span></div>
+              <div style="height:1px;background:var(--gray2);margin:10px 0"></div>
+              <div class="ip-row"><span class="ip-label">銷售額</span><span class="ip-val" id="p-pretax">---</span></div>
+              <div class="ip-row"><span class="ip-label">營業稅</span><span class="ip-val" id="p-tax">---</span></div>
+              <div class="ip-row" style="font-size:14px; font-weight:600; margin-top:8px;"><span class="ip-label">總計</span><span class="ip-val" id="p-total">---</span></div>
+              <div style="margin-top:24px; border:1px solid var(--border); padding:8px; font-size:10px; color:var(--gray4);">
+                備註：對應單據 <span id="p-po">---</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="desk-form">
+          <div class="df-hdr">
+            <span>核定表單</span>
+            <span class="chip" id="form-status">待處理</span>
+          </div>
+          <div class="df-scroll">
+            <div id="form-alert" class="df-alert"></div>
+            <div class="df-sec">
+              <div class="df-sec-title">基本資訊 (唯讀)</div>
+              <div class="df-grid">
+                <div class="df-field"><label>發票號碼</label><div class="fval mono" id="f-inv">---</div></div>
+                <div class="df-field"><label>廠商名稱 / 員工代碼</label><div class="fval" id="f-ven">---</div></div>
+                <div class="df-field"><label>前端單據負責人</label><div class="fval" id="f-owner" style="color:var(--purple-hover); font-weight:600;">---</div></div>
+              </div>
+            </div>
+            <div class="df-sec">
+              <div class="df-sec-title">憑證處理路徑 (雙軌過帳動態路由)</div>
+              <div class="radio-group">
+                <label class="radio-label"><input type="radio" id="radio-miro" name="docType" value="MIRO" onchange="switchDocType(this.value)"> 採購發票 (MIRO)</label>
+                <label class="radio-label"><input type="radio" id="radio-fi" name="docType" value="FI" onchange="switchDocType(this.value)"> 總帳/代墊 (FI)</label>
+              </div>
+
+              <div id="ui-group-miro">
+                <div id="ui-po-single">
+                  <div class="df-field"><label>PO 號碼</label><select class="f-input" id="f-po"></select></div>
+                </div>
+                <div id="ui-po-split" style="display:none;">
+                  <div class="df-alert alert-blue" style="padding:10px; margin-bottom:12px; border: 1px solid var(--blue);">
+                    <strong style="color:var(--blue-hover);" id="po-split-title">💡 多筆 PO 拆分作業</strong>
+                    <span id="po-split-desc">請依照供應商發票明細，將總額正確分配至對應的 PO 行項。分配完成後，系統將自動於 SAP MIRO 建立 1-to-N 的發票校驗。</span>
+                  </div>
+                  <div class="po-split-list" id="split-list"></div>
+                  <button class="btn btn-outline" style="width:100%; font-size:11px;" id="btn-add-split" onclick="addSplitRow()">+ 新增對應單號</button>
+                  <div style="margin-top:6px; text-align:right; font-size:11px; color:var(--text-sub);" id="split-calc">已分配: 0 / 總額: ...</div>
+                </div>
+              </div>
+
+              <div id="ui-group-fi" style="display:none; padding:12px; background:var(--gray0); border:1px dashed var(--gray3); border-radius:var(--r);">
+                <div class="df-alert alert-blue" style="padding:8px; margin-bottom:10px; font-size:11px;">
+                  🔵 <strong>E-WH 費用/代墊路徑（FB60）</strong><br>系統已由前端 E-WH 取得業務授權。下方科目與成本中心已絕對鎖定。
+                </div>
+                <div class="df-grid">
+                  <div class="df-field">
+                    <label>總帳科目 (G/L Account) <span style="color:var(--red);">🔒E-WH 鎖定</span></label>
+                    <input type="text" class="f-input" id="f-gl" readonly disabled style="background:var(--gray2);font-weight:600;color:var(--text-main);cursor:not-allowed;" value="—">
+                  </div>
+                  <div class="df-field">
+                    <label>成本中心 (Cost Center) <span style="color:var(--red);">🔒E-WH 鎖定</span></label>
+                    <input type="text" class="f-input" id="f-cc" readonly disabled style="background:var(--gray2);font-weight:600;color:var(--text-main);cursor:not-allowed;" value="—">
+                  </div>
+                </div>
+                <div class="df-field" style="margin-top:10px;">
+                  <label>費用說明（寫入憑證文字）</label>
+                  <input type="text" class="f-input" id="f-fi-desc" placeholder="例：2026年4月租金..." maxlength="50" oninput="validateFiForm()">
+                </div>
+              </div>
+            </div>
+
+            <div class="df-sec">
+              <div class="df-sec-title">金額與稅額 (受控微調)</div>
+              <div class="df-grid" style="margin-bottom:10px;">
+                <div class="df-field"><label>未稅金額 (唯讀)</label><div class="fval mono" id="f-pretax">---</div></div>
+                <div class="df-field"><label>總計金額 (自動重算)</label><div class="fval mono" id="f-total" style="color:var(--blue);">---</div></div>
+              </div>
+              <div class="df-field">
+                <label id="lbl-tax-adj">稅額調整 (受限於系統參數 ±X 元)</label>
+                <div style="display:flex; align-items:center; gap:8px;">
+                  <div class="tax-box">
+                    <button id="btn-tax-minus" onclick="adjTax(-1)">-</button>
+                    <span id="f-tax">0</span>
+                    <button id="btn-tax-plus" onclick="adjTax(1)">+</button>
+                  </div>
+                  <span class="chip chip-gray" id="tax-status">--</span>
+                </div>
+              </div>
+            </div>
+            
+            <div class="df-sec" style="margin-bottom:0;">
+              
+            <div id="f-tolerance-area" style="display:none; margin-top: 10px; padding: 10px; background: #fffcf0; border: 1px solid #ffd54f; border-radius: 4px;">
+              <label style="display: flex; align-items: center; cursor: pointer; color: #b78a00; font-weight: 500;">
+                <input type="checkbox" id="f-tolerance-check" style="margin-right:8px; width: 16px; height: 16px;">
+                ☑️ 同意使用 SAP 尾差吸收 (上限 5 元)，放行過帳
+              </label>
+            </div>
+
+              <div class="df-sec-title">核定備註</div>
+              <textarea class="f-input" id="f-remark" rows="2" placeholder="選填，寫入系統稽核軌跡..."></textarea>
+            </div>
+          </div>
+          
+          <div class="df-footer">
+            <button class="btn btn-outline btn-block" style="color:var(--red);" id="btn-reject">退回供應商</button>
+            <button class="btn btn-primary btn-block" id="btn-post" onclick="postToSap()">⬆ 寫入 SAP/GUI</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="screen" id="screen-batch">
+      <div class="batch-wrap">
+        <div class="batch-main">
+          <div class="batch-toolbar">
+            <div class="tb-stat">
+              已勾選 <strong id="bt-sel">0</strong> 筆 &nbsp;／&nbsp;
+              可批次過帳 <strong id="bt-ok">0</strong> 筆
+              &nbsp;<span style="color:var(--gray3);">｜</span>&nbsp;
+              異常件 <strong id="bt-err" style="color:var(--amber-hover);">0</strong> 筆
+              <a class="act-link" style="margin-left:6px;font-size:11px;" onclick="goto('desk','L3：會計核定')">→ 前往會計核定</a>
+            </div>
+            <div class="prog-wrap" id="bt-prog">
+              <span id="bt-prog-lbl">過帳中…</span>
+              <div class="prog-bar-bg"><div class="prog-bar-fill" id="bt-prog-fill"></div></div>
+            </div>
+            <button class="btn btn-outline" style="font-size:11px;" onclick="btSelectAll()">全選正常</button>
+            <button class="btn btn-outline" style="font-size:11px;" onclick="btClearAll()">清除</button>
+            <button class="btn btn-green" id="btn-bt-post" onclick="btPost()" disabled>⬆ 批次過帳 (系統自動分流 MIRO/FI)</button>
+          </div>
+
+          <div class="batch-sections">
+            <div class="batch-section-hdr batch-section-ok">
+              ✅ 正常發票（已通過 STP 驗證，可批次過帳）
+              <span class="chip chip-green" id="bt-ok-chip" style="margin-left:auto;">— 筆</span>
+              <label style="display:flex;align-items:center;gap:5px;cursor:pointer;font-weight:500;font-size:11px;">
+                <input type="checkbox" id="bt-chk-all" onchange="btToggleAll(this.checked)"> 全選
+              </label>
+            </div>
+            <table class="batch-tbl">
+              <thead><tr><th style="width:32px;"></th><th>IRN</th><th>發票號碼 / 憑證</th><th>廠商名稱</th><th>含稅總計</th><th>PO / E-WH單號</th><th>信心度</th><th>狀態</th></tr></thead>
+              <tbody id="bt-ok-tbody"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="batch-preview">
+          <div class="bp-hdr">
+            <span style="font-size:12px;font-weight:600;color:var(--text-sub);">發票影本</span>
+            <span class="chip chip-gray mono" id="bp-irn-chip" style="font-size:10px;">—</span>
+          </div>
+          <div class="bp-body" id="bp-body">
+            <div class="bp-empty" id="bp-empty">
+              <div class="bp-icon">🧾</div><div style="font-size:12px; text-align:center;">點選左側發票列<br>即可預覽影本</div>
+            </div>
+            <div id="bp-paper" style="display:none; width:100%; max-width:240px;">
+              <div class="inv-paper">
+                <div style="position:absolute;top:8px;right:8px;font-family:var(--mono);font-size:9px;color:var(--gray3);border:1px solid var(--gray2);padding:1px 4px;border-radius:3px;" id="bp-wm">—</div>
+                <div class="ip-title">電子計算機統一發票</div>
+                <div class="ip-row"><span class="ip-label">發票號碼</span><span class="ip-val" id="bp-inv">—</span></div>
+                <div class="ip-row"><span class="ip-label">發票日期</span><span class="ip-val" id="bp-date">—</span></div>
+                <div class="ip-row"><span class="ip-label">賣方統編</span><span class="ip-val" id="bp-vat">—</span></div>
+                <div style="height:1px;background:var(--gray2);margin:5px 0;"></div>
+                <div class="ip-row"><span class="ip-label">銷售額</span><span class="ip-val" id="bp-pretax">—</span></div>
+                <div class="ip-row"><span class="ip-label">營業稅</span><span class="ip-val" id="bp-tax">—</span></div>
+                <div class="ip-row" style="font-size:13px;font-weight:600;margin-top:4px;"><span class="ip-label">總計</span><span class="ip-val" id="bp-total">—</span></div>
+                <div style="margin-top:8px;border:1px solid var(--border);padding:4px 8px;font-size:10px;color:var(--gray4);">備註：對應單據 <span id="bp-po">—</span></div>
+                <div style="margin-top:6px;display:flex;justify-content:space-between;font-size:10px;color:var(--gray3);">
+                  <span>OCR 信心度</span><span class="mono" id="bp-conf" style="font-weight:600;">—</span>
+                </div>
+                <div style="margin-top:5px;">
+                  <div style="background:var(--green-lt);border-radius:4px;padding:3px 8px;font-size:10px;font-weight:600;color:var(--green-hover);text-align:center;" id="bp-status-badge">STP 驗證通過</div>
+                </div>
+              </div>
+            </div>
+          </div>
+          <div style="padding:10px 16px; border-top:1px solid var(--border); display:flex; flex-direction:column; gap:6px;" id="bp-actions" class="bp-actions" >
+            <button class="btn btn-outline" style="width:100%;font-size:11px;color:var(--amber-hover);border-color:var(--amber);" onclick="btFlagAnomaly()" id="bp-btn-flag">⚠ 轉入會計核定 (L3)</button>
+            <div style="font-size:10px;color:var(--gray4);text-align:center;line-height:1.4;">人工發現異常時，將此筆從批次佇列移至<br>會計核定佇列進行詳細審查</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="screen" id="screen-history">
+      <div class="search-bar">
+        <div><label>IRN / 發票號碼</label><input type="text" class="f-input" placeholder="如 202603-00047"></div>
+        <div><label>PO / E-WH單號 / 科目</label><input type="text" class="f-input" placeholder="如 EWH-2026-00312"></div>
+        <div><label>廠商名稱 / 統編</label><input type="text" class="f-input" placeholder="如 台達 或 12345678"></div>
+        <div><label>操作員</label><input type="text" class="f-input" placeholder="如 系統 或 王儀婷"></div>
+        <div><label>狀態</label><select class="f-input"><option value="">全部</option><option>已過帳</option><option>待核定</option><option>待採購確認</option><option>代理通知中</option><option>退回廠商</option></select></div>
+        <div><label>日期範圍</label><input type="text" class="f-input" placeholder="2026/03/01 – 2026/03/31"></div>
+        <button class="btn btn-primary" style="padding: 6px 20px;">搜尋</button>
+      </div>
+      <div class="table-card">
+        <div class="tc-header">
+          <span class="card-title" style="margin:0;">發票歷程查詢 (<span id="history-count">12</span> 筆)</span>
+          <button class="btn btn-outline">⬇ 匯出 CSV</button>
+        </div>
+        <div style="padding:7px 16px;font-size:11px;background:rgba(239,68,68,0.06);border-bottom:1px solid rgba(239,68,68,0.2);color:#991b1b;display:flex;align-items:center;gap:8px;">
+          <span>🔒</span><span><strong>ERR-06 重複投件防護（修訂版）</strong>：凡發票狀態為 L3 待核定、L2.5 待採購確認、代理通知中 等任一進行中狀態，系統將自動攔截重複投件並通知廠商。SLA 計時排除週末及國定假日。標示 <strong>⛔</strong> 之列即為目前鎖定中。</span>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th style="cursor:pointer;" onclick="sortHistory('irn')">IRN ↕</th>
+                <th style="cursor:pointer;" onclick="sortHistory('inv')">發票號碼 ↕</th>
+                <th style="cursor:pointer;" onclick="sortHistory('ven')">廠商 / 員工 ↕</th>
+                <th style="cursor:pointer;" onclick="sortHistory('amt')">金額（含稅） ↕</th>
+                <th style="cursor:pointer;" onclick="sortHistory('type')">類型 ↕</th>
+                <th style="cursor:pointer;" onclick="sortHistory('po')">PO / E-WH單號 / 科目 ↕</th>
+                <th style="cursor:pointer;" onclick="sortHistory('status')">狀態 ↕</th>
+                <th style="cursor:pointer;" onclick="sortHistory('sap')">SAP 憑證 ↕</th>
+                <th style="cursor:pointer;" onclick="sortHistory('operator')">操作員 ↕</th>
+                <th style="cursor:pointer;" onclick="sortHistory('date')">處理日期 ↕</th>
+                <th>影本</th>
+              </tr>
+            </thead>
+            <tbody id="history-list"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <div class="screen" id="screen-audit">
+      <div class="search-bar">
+        <div>
+          <label>事件類型</label>
+          <select class="f-input"><option>全部事件</option><option>人工稅額調整</option><option>SAP 過帳成功</option><option>SAP 過帳失敗</option></select>
+        </div>
+        <div><label>IRN / 發票</label><input type="text" class="f-input" placeholder="檢索..."></div>
+        <div><label>操作者</label><input type="text" class="f-input" placeholder="帳號..."></div>
+        <div><label>日期範圍</label><input type="text" class="f-input" placeholder="YYYY/MM/DD"></div>
+        <button class="btn btn-primary" style="padding: 6px 20px;">篩選</button>
+      </div>
+      <div class="table-card">
+        <div class="tc-header">
+          <span class="card-title" style="margin:0;">系統不可竄改日誌 (<span id="audit-count">260</span> 筆)</span>
+          <button class="btn btn-outline">⬇ 匯出 稽核軌跡 PDF</button>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>時間戳記</th><th>事件類型</th><th>IRN</th><th>操作者</th><th>詳情</th></tr></thead>
+            <tbody id="audit-list"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <div class="screen" id="screen-l25">
+      <div class="l25-wrap">
+        <div class="l25-queue">
+          <div class="l25-qhdr">
+            <span>⏳ G-PO 待確認</span>
+            <span id="l25-count" class="mono">2</span>
+          </div>
+          <div style="flex:1;overflow-y:auto;" id="l25-queue-list"></div>
+        </div>
+
+        <div class="l25-preview">
+          <div class="dp-hdr">
+            <span id="l25-pdf-irn" class="mono" style="font-size:11px;color:var(--gray4)">← 選擇左側待確認件</span>
+            <a class="btn btn-outline" style="font-size:11px;" href="#" target="_blank" id="l25-btn-doc">📎 原始憑證</a>
+          </div>
+          <div class="dp-body" style="overflow-y:auto;">
+            <div class="inv-paper" id="l25-inv-paper">
+              <div class="ip-title">統一發票</div>
+              <div class="ip-row"><span class="ip-label">發票號碼</span><span class="ip-val" id="l25-p-inv">—</span></div>
+              <div class="ip-row"><span class="ip-label">開立日期</span><span class="ip-val" id="l25-p-date">—</span></div>
+              <div class="ip-row"><span class="ip-label">賣方統編</span><span class="ip-val" id="l25-p-vat">—</span></div>
+              <div class="ip-row"><span class="ip-label">品項</span><span class="ip-val" id="l25-p-item">—</span></div>
+              <div class="ip-row"><span class="ip-label">OCR 識別 PO</span><span class="ip-val ip-hi" id="l25-p-po">—</span></div>
+              <div class="ip-row"><span class="ip-label">未稅金額</span><span class="ip-val" id="l25-p-pretax">—</span></div>
+              <div class="ip-row"><span class="ip-label">稅額</span><span class="ip-val" id="l25-p-tax">—</span></div>
+              <div class="ip-row" style="margin-top:8px;padding-top:8px;border-top:1px solid #eee;font-weight:600;">
+                <span class="ip-label">含稅總額</span><span class="ip-val" id="l25-p-total">—</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="l25-form">
+          <div class="l25-fhdr">
+            <span>PO 行項確認</span>
+            <span class="chip chip-amber" id="l25-form-status">待確認</span>
+          </div>
+          <div class="l25-scroll">
+            <div class="scope-note" id="l25-scope-note">
+              🔒 <strong>存取範圍限制：</strong>僅顯示您 AD 帳號（<span id="l25-owner-name">—</span>）負責的 PO。其他採購員的資料不可見。
+            </div>
+
+            <div class="sla-bar">
+              <div style="font-size:11px;color:var(--amber-hover);margin-bottom:2px;">⏱ L2.5 SLA 剩餘時間（v1.3 架構）</div>
+              <div class="sla-t" id="l25-sla-timer">—</div>
+              <div style="font-size:11px;color:var(--gray4);margin-top:2px;">每 24 工作小時（不含假日）自動通知代理人跟進｜<strong style="color:var(--amber-hover)">發票不退件，持續等待確認</strong></div>
+            </div>
+
+            <div class="df-alert alert-amber" id="l25-alert" style="margin-bottom:12px;">
+              <strong>選擇左側發票後顯示異常說明</strong>
+            </div>
+
+            <!-- 退件狀態面板：僅 ERR-PO 退件時顯示 -->
+            <div id="l25-returned-panel" style="display:none; margin-bottom:12px;">
+              <div style="background:var(--red-lt); border:1px solid var(--red); border-radius:var(--r); padding:16px 14px; text-align:center;">
+                <div style="font-size:22px; margin-bottom:8px;">🚫</div>
+                <div style="font-weight:700; font-size:13px; color:var(--red-hover); margin-bottom:6px;">此發票已退件，無法操作</div>
+                <div style="font-size:12px; color:#991b1b; line-height:1.6;">發票已由系統自動退回供應商<br>L3 會計佇列不受影響</div>
+              </div>
+            </div>
+
+            <!-- 正常操作表單：退件時隱藏 -->
+            <div id="l25-form-body">
+              <div class="df-sec">
+                <div class="df-sec-title">▶ SAP 未結採購單（本供應商，可收餘額）</div>
+                <div class="po-search-wrap">
+                  <span class="search-ico">🔍</span>
+                  <input type="text" id="l25-po-search" placeholder="搜尋 PO 號碼..." oninput="l25FilterPO(this.value)">
+                </div>
+                <div id="l25-po-results"></div>
+              </div>
+
+              <div class="df-sec">
+                <div class="df-sec-title">▶ 金額分配（可多筆拆分）</div>
+                <div id="l25-split-list"></div>
+                <button class="btn btn-outline" style="font-size:11px;width:100%;margin-top:4px;" onclick="l25AddRow()">＋ 新增 PO 行項</button>
+              </div>
+
+              <div class="po-amt-check" id="l25-amt-check" style="background:var(--gray1);color:var(--gray4);">
+                已分配：—　/　發票總額：—
+              </div>
+
+              <div class="df-sec">
+                <div class="df-sec-title">備註說明（選填）</div>
+                <textarea id="l25-remark" class="f-input" rows="2" placeholder="例：PO-00830 餘額不足，需拆分至 PO-00831" style="resize:none;width:100%;"></textarea>
+              </div>
+
+              <div class="df-sec">
+                <div class="df-sec-title">🔒 財務欄位（唯讀，採購員無法修改）</div>
+                <div class="df-grid">
+                  <div class="df-field"><label>BAPI 路徑</label><div class="fval mono" style="font-size:12px;">BAPI_INCOMINGINVOICE_CREATE</div></div>
+                  <div class="df-field"><label>過帳路徑</label><div class="fval">MIRO 物流校驗</div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- 正常頁尾按鈕 -->
+          <div class="df-footer" id="l25-footer-normal">
+            <button class="btn btn-outline btn-block" id="l25-btn-reject" onclick="l25Reject()" style="flex:1;">退回供應商</button>
+            <button class="btn btn-green btn-block" id="l25-btn-confirm" onclick="l25Confirm()" disabled style="flex:1.5;">✓ 確認送出 → L3</button>
+          </div>
+          <!-- 退件狀態頁尾：取代操作按鈕 -->
+          <div class="df-footer" id="l25-footer-returned" style="display:none; background:var(--red-lt); border-top:1px solid var(--red);">
+            <div style="width:100%; text-align:center; font-size:12px; font-weight:700; color:var(--red-hover); padding:4px 0;">
+              ✕ 等待中（待代理人確認）— 本件持續開放等待採購或代理人操作
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+
+<div class="modal-overlay" id="gosModal">
+  <div class="modal-box" style="width:380px;">
+    <div class="card-title" style="margin-bottom:16px;">📎 SAP GOS 附件自動掛載</div>
+    <div id="gos-steps" style="display:flex;flex-direction:column;gap:10px;margin-bottom:20px;">
+      <div class="gos-step" id="gos-s1" style="display:flex;align-items:center;gap:10px;font-size:12px;padding:8px 12px;border-radius:6px;background:var(--gray0);border:1px solid var(--border);">
+        <span class="gos-ico">⏳</span><span>PDF 重命名並存入 SharePoint...</span>
+      </div>
+      <div class="gos-step" id="gos-s2" style="display:flex;align-items:center;gap:10px;font-size:12px;padding:8px 12px;border-radius:6px;background:var(--gray0);border:1px solid var(--border);opacity:0.4;">
+        <span class="gos-ico">⏳</span><span>呼叫 BDS_GOS_CONNECTIONS_SAVE API...</span>
+      </div>
+      <div class="gos-step" id="gos-s3" style="display:flex;align-items:center;gap:10px;font-size:12px;padding:8px 12px;border-radius:6px;background:var(--gray0);border:1px solid var(--border);opacity:0.4;">
+        <span class="gos-ico">⏳</span><span>驗證 SAP 附件清單掛載狀態...</span>
+      </div>
+    </div>
+    <div id="gos-result" style="display:none;padding:10px 12px;border-radius:6px;background:var(--green-lt);border-left:4px solid var(--green);font-size:12px;color:#064e3b;margin-bottom:16px;">
+      <strong>✅ GOS 掛載成功</strong><br>
+      <span id="gos-filename" style="font-family:var(--mono);font-size:10px;"></span><br>
+      稽核人員可於 SAP MIR4 / FB03 點擊附件清單直接調閱。
+    </div>
+    <button class="btn btn-primary" id="gos-close-btn" onclick="closeGosModal()" style="width:100%;display:none;">完成</button>
+  </div>
+</div>
+<div id="toast">✅ <span id="toast-msg">操作成功</span></div>
+
+<div class="modal-overlay" id="previewModal">
+  <div class="modal-box">
+    <button class="pm-close" onclick="closeModal()" style="position:absolute;top:16px;right:16px;background:none;border:none;font-size:16px;cursor:pointer;">✕</button>
+    <div class="card-title">發票影本調閱</div>
+    <div style="background:var(--gray0); border:1px solid var(--border); border-radius:var(--r); padding:20px; text-align:center; margin-bottom:16px;">
+      <div style="font-size:16px; font-weight:600; margin-bottom:12px;">統一發票 / 收據</div>
+      <div style="font-size:12px; color:var(--text-sub); display:flex; justify-content:space-between; margin-bottom:6px;"><span>號碼</span><span class="mono" id="md-inv">—</span></div>
+      <div style="font-size:12px; color:var(--text-sub); display:flex; justify-content:space-between; margin-bottom:6px;"><span>廠商 / 員工</span><span id="md-ven">—</span></div>
+      <div style="font-size:12px; font-weight:600; display:flex; justify-content:space-between; margin-top:12px; padding-top:12px; border-top:1px dashed var(--gray3);"><span>總計金額</span><span class="mono" id="md-amt">—</span></div>
+    </div>
+    <div style="display:flex; gap:10px;">
+      <button class="btn btn-outline" style="flex:1;">⬇ 下載原始檔</button>
+      <button class="btn btn-primary" style="flex:1;">連結 SAP 憑證</button>
+    </div>
+  </div>
+</div>
+
+<script>
+/* ── System Parameters (loaded from backend on init) ── */
+let sysParams = { taxTolerance: 5, minConfidence: 0.85, fiTolerance: 0.01 }; // defaults, overwritten on load
+async function loadSysParams() {
+  // DEMO: simulates fetching from backend config API
+  // In production: const res = await fetch('/api/config/params'); sysParams = await res.json();
+  return new Promise(resolve => setTimeout(() => {
+    sysParams = { taxTolerance: 5, minConfidence: 0.85, fiTolerance: 0.01 };
+    console.log('[System] Parameters loaded from backend:', JSON.stringify(sysParams));
+    resolve();
+  }, 200));
+}
+
+/* ── Global State & Data Models ── */
+const invoices =[
+  /* ── 情境一/二：異常件 (需 L3 人工處理) ── */
+  { id: 1, irn: 'IRN-202604-0010', inv: 'AB-22653814', date: '115/03/28', ven: '台達電子工業', item: '電子零組件一批', vat: '23456789', po: 'PO-2026-00831', pretax: 100000, baseTax: 5000, ocrTax: 4999, total: 104999, errType: 'G2', errTitle: '⚠️ G2 驗證失敗：稅額尾差', errMsg: `發票稅額 4,999 ≠ 系統計算 5,000。請依據容許值(±5)微調。`, chipType: 'chip-amber', chipText: '稅額尾差', status: 'pending', l3SlaStart: Date.now() - 26*3600*1000 },
+  { id: 2, irn: 'IRN-202604-0011', inv: 'CD-31890052', date: '115/03/27', ven: '研華科技', item: '伺服器主機板', vat: '16087050', po: 'PO-2026-00712', pretax: 46190, baseTax: 2310, ocrTax: 2310, total: 48500, errType: 'G1', errTitle: '⚠️ G1 驗證失敗：低信心度', errMsg: '「稅額」欄位 OCR 信心度 0.72。請對照確認。', chipType: 'chip-red', chipText: '低信心度', status: 'pending', l3SlaStart: Date.now() - 8*3600*1000 },
+  { id: 3, irn: 'IRN-202604-0012', inv: 'EF-09217763', date: '115/03/27', ven: '廣達電腦', item: '運算節點機箱', vat: '22822281', po: 'AMBIG', pretax: 220000, baseTax: 11000, ocrTax: 11000, total: 231000, errType: 'G-PO', errTitle: '⚠️ ERR-PO-01：單張發票含多筆 PO，須採購拆分確認', errMsg: '此單張發票總額 NT$231,000 對應多筆採購明細，需採購員於 L2.5 確認各 PO 分配金額後，再由會計於 L3 核定。', chipType: 'chip-amber', chipText: 'G-PO 待拆分', status: 'l25-pending', poData: [ { po:'PO-00801', avail:150000, total:200000, received:50000, date:'2026/01/15', item:'運算節點機箱 A 批', ocrMatch:true }, { po:'PO-00799', avail:150000, total:200000, received:69000, date:'2026/02/01', item:'運算節點機箱 B 批', ocrMatch:false }, ], poOwner: '張俊傑 (採購部)', slaStart: Date.now() - 3*3600*1000 },
+  { id: 8, irn: 'IRN-202604-0018', inv: 'MN-11223344', date: '115/03/29', ven: '華碩電腦', item: '伺服器週邊配備', vat: '23528498', po: 'PO-2026-00890', pretax: 80000, baseTax: 4000, ocrTax: 4000, total: 84000, errType: 'G-PO-RESOLVED', errTitle: '✅ L2.5 採購已確認 PO 行項', errMsg: '系統原判定 PO 號碼模糊，採購員「王菁會」已於 L2.5 手動確認綁定至 PO-2026-00890。請會計核定後放行。', chipType: 'chip-blue', chipText: '採購已確認', status: 'pending', poOwner: '王菁會 (採購部)', l3SlaStart: Date.now() - 20*3600*1000 },
+  
+
+  /* ── G-PO：PO 行項模糊，須採購確認 (L2.5) ── */
+  { id: 10, irn: 'IRN-202604-0030', inv: 'PO-INV-8821', date: '115/04/02', ven: '鴻海精密工業', item: '精密零件組合 (Q2)', vat: '04541237', po: 'AMBIG', pretax: 380000, baseTax: 19000, ocrTax: 19000, total: 399000, errType: 'G-PO', errTitle: '⚠️ ERR-PO-01：PO 行項模糊，待採購確認', errMsg: 'OCR 辨識 PO 號碼「PO-2026-00」字首模糊（信心度 0.61），SAP 中查找到 PO-2026-0089 與 PO-2026-0091 兩筆符合條件。需採購員確認要沖哪筆，或執行金額拆分。', chipType: 'chip-amber', chipText: 'G-PO 待確認', status: 'l25-pending', poOptions: ['PO-2026-0089 (可收 420,000)', 'PO-2026-0091 (可收 200,000)'], poData: [ { po:'PO-2026-0089', avail:420000, total:500000, received:80000, date:'2026/03/01', item:'精密零件組合 A 批', ocrMatch:true }, { po:'PO-2026-0091', avail:200000, total:200000, received:0, date:'2026/03/15', item:'精密零件組合 B 批', ocrMatch:false }, ], poOwner: '李志豪 (採購部)', slaStart: Date.now() - 3600000 },
+  { id: 11, irn: 'IRN-202604-0031', inv: 'MF-20260401-3', date: '115/04/01', ven: '台積電', item: '晶圓代工服務 (批次)', vat: '22099131', po: 'AMBIG', pretax: 1250000, baseTax: 62500, ocrTax: 62500, total: 1312500, errType: 'G-PO', errTitle: '⚠️ ERR-PO-01：單張發票含多筆 PO，須採購拆分', errMsg: '供應商發票金額 NT$1,312,500 超出 PO-2026-00830 單筆可收金額 (NT$800,000)。可能需拆分至 PO-2026-00831（可收 NT$600,000）。需採購員確認拆分比例。', chipType: 'chip-amber', chipText: 'G-PO 待拆分', status: 'l25-pending', poOptions: ['PO-2026-00830 (可收 800,000)', 'PO-2026-00831 (可收 600,000)', 'PO-2026-00833 (可收 400,000)'], poData: [ { po:'PO-2026-00830', avail:800000, total:1200000, received:400000, date:'2026/01/10', item:'晶圓代工服務 Q1 批次', ocrMatch:true }, { po:'PO-2026-00831', avail:600000, total:600000, received:0, date:'2026/02/01', item:'晶圓代工服務 Q2 批次', ocrMatch:false }, { po:'PO-2026-00833', avail:400000, total:400000, received:0, date:'2026/03/01', item:'晶圓代工服務 Q3 批次', ocrMatch:false }, ], poOwner: '陳嘉慶 (採購部)', slaStart: Date.now() - 5400000 },
+  /* ── G-PO：已逾 24hr，系統已通知代理人範例 ── */
+  { id: 12, irn: 'IRN-202604-0032', inv: 'NX-20260331-7', date: '115/03/31', ven: '英業達', item: '主板組件 (Q2 批次)', vat: '54321678', po: 'AMBIG', pretax: 180000, baseTax: 9000, ocrTax: 9000, total: 189000, errType: 'G-PO', errTitle: '⏰ 逾時通知：24hr 未確認 — 系統已自動通知代理人', errMsg: '採購員 黃志遠 超過 24 小時未確認 PO 行項。系統已於 2026/04/02 09:15 自動通知代理人跟進。發票持續等待確認，不退件。', chipType: 'chip-amber', chipText: 'G-PO 代理通知中', status: 'l25-pending', poOptions: ['PO-2026-0077 (可收 200,000)', 'PO-2026-0078 (可收 150,000)'], poData: [ { po:'PO-2026-0077', avail:200000, total:250000, received:50000, date:'2026/02/20', item:'主板組件 A 批', ocrMatch:false }, { po:'PO-2026-0078', avail:150000, total:150000, received:0, date:'2026/03/10', item:'主板組件 B 批', ocrMatch:false }, ], poOwner: '黃志遠 (採購部)', slaStart: Date.now() - 27*3600*1000 },
+  /* ── 情境三：員工代墊專屬樣本 (Azure OCR 萃取與合規防禦) ── */
+  { id: 4, irn: 'IRN-202604-0013', inv: '無 (熱感紙)', date: '115/04/01', ven: '陳建宏 (EMP-8801)', item: '計程車資 (東京)', vat: 'EMP_VENDOR', empId: 'EMP-8801', po: '', pretax: 2150, baseTax: 0, ocrTax: 0, total: 2150, errType: 'TR-01', errTitle: '⚠️ ERR-TR-01：原幣金額落差 (Azure 萃取)', errMsg: 'E-WH 填報原幣 ¥8,500 JPY vs Azure 萃取 ¥8,000 JPY，差異 ¥500（超出系統參數容差）。請查核收據影像是否符合請款標準。', chipType: 'chip-red', chipText: '原幣不符', status: 'pending', fiGl: '6400-001', fiCc: 'CC-3000', currency: 'JPY', origAmt: 8000, ewhOrigAmt: 8500, ewhNo: 'EWH-2026-00401' },
+  { id: 5, irn: 'IRN-202604-0014', inv: 'AB-99887766', date: '115/04/02', ven: '林雅婷 (EMP-8802)', item: '客戶晚宴交際費', vat: 'EMP_VENDOR', empId: 'EMP-8802', po: '', pretax: 10000, baseTax: 500, ocrTax: 500, total: 10500, errType: 'TR-TAX', errTitle: '🔵 交際費稅務強制鎖定', errMsg: 'Azure 成功萃取稅額 500。但此費用屬「交際費」，依法不得扣抵進項稅額。系統已強制將進項稅額歸零，並鎖定稅碼為 V0。', chipType: 'chip-purple', chipText: '交際費鎖定', status: 'pending', fiGl: '6200-005', fiCc: 'CC-3000', forceZeroTax: true, ewhNo: 'EWH-2026-00403' },
+  { id: 6, irn: 'IRN-202604-0015', inv: 'THSR-0403-12', date: '115/04/03', ven: '張志明 (EMP-8803)', item: '高鐵票 (台北-左營)', vat: 'EMP_VENDOR', empId: 'EMP-8803', po: '', pretax: 1490, baseTax: 0, ocrTax: 0, total: 1490, errType: 'TR-02', errTitle: '❌ 嚴重異常：重複報帳攔截', errMsg: '特徵鍵 (EMP-8803 + 1490 + 日期) 比對發現歷程重複請款紀錄 (IRN-202603-0188)。請立即退回作廢 E-WH 表單。', chipType: 'chip-red', chipText: '重複報帳', status: 'pending', fiGl: '6400-001', fiCc: 'CC-3000', ewhNo: 'EWH-2026-00408' },
+  
+  /* ── 情境三：ERR-TR-03 員工主檔無效 ── */
+  { id: 7, irn: 'IRN-202604-0016', inv: '無 (電子收據)', date: '115/04/03', ven: '王建國 (EMP-8890)', item: '台北市區計程車資', vat: 'EMP_VENDOR', empId: 'EMP-8890', po: '', pretax: 680, baseTax: 0, ocrTax: 0, total: 680, errType: 'TR-03', errTitle: '❌ ERR-TR-03：員工供應商主檔無效', errMsg: 'BAPI_ACC_DOCUMENT_POST 回傳：員工 EMP-8890 的 SAP 供應商代碼不存在或已凍結。請通知 MDM 團隊建立/解凍主檔後，再重新推送至過帳佇列。', chipType: 'chip-red', chipText: '主檔無效', status: 'pending', fiGl: '6400-001', fiCc: 'CC-3000', ewhNo: 'EWH-2026-00411' },
+
+  /* ── 情境二：一般費用 E-WH 異常件 (需 L3 人工處理) ── */
+  { id: 20, irn: 'IRN-202604-0040', inv: 'WA-20260401-8', date: '115/04/01', ven: '台灣自來水公司', item: '3月份廠區用水費', vat: '73528879', po: '', pretax: 28500, baseTax: 1425, ocrTax: 1425, total: 29925, errType: 'FI-01', errTitle: '⚠️ ERR-FI-01：E-WH 金額比對不符', errMsg: 'E-WH 申請金額 NT$30,200 vs OCR 辨識總計 NT$29,925，差異 NT$275（超出系統參數容差 1%）。請查核 E-WH 表單填報金額是否正確，或退件要求申請人重新填報。', chipType: 'chip-amber', chipText: '金額不符', status: 'pending', fiGl: '6100-001', fiCc: 'CC-1000', ewhNo: 'EWH-2026-00415' },
+  { id: 21, irn: 'IRN-202604-0041', inv: 'SC-88776655', date: '115/04/02', ven: '中興保全股份有限公司', item: '4月份辦公室保全服務費', vat: '12681302', po: '', pretax: 35000, baseTax: 1750, ocrTax: 1750, total: 36750, errType: 'FI-04', errTitle: '❌ ERR-FI-04：重複報帳偵測', errMsg: '發票號碼 SC-88776655 已存在於發票中心資料庫（歷程 IRN: IRN-202603-0201，過帳日期 2026/03/15）。疑似重複請款，請會計確認後退回送件人；若屬合法補單，須附主管書面核准後由系統管理員手動解除攔截。', chipType: 'chip-red', chipText: '重複報帳', status: 'pending', fiGl: '6500-003', fiCc: 'CC-1000', ewhNo: 'EWH-2026-00420' },
+
+  /* ── 正常件 (STP 自動過帳，背景消化，隱身於 L3 之外) ── */
+  { id: 7, irn: 'IRN-202604-0020', inv: 'ST-11223344', date: '115/03/31', ven: '聯發科技', item: '晶片模組', vat: '23038958', po: 'PO-2026-00901', pretax: 122000, baseTax: 6100, ocrTax: 6100, total: 128100, errType: 'STP', errTitle: '✅ STP 自動過帳 (MIRO)', errMsg: '三方比對完全吻合。系統已於背景自動呼叫 BAPI 寫入 SAP MIRO，無須人工介入。', chipType: 'chip-green', chipText: 'STP 完美吻合', status: 'done' },
+  { id: 8, irn: 'IRN-202604-0021', inv: 'XY-99887766', date: '115/03/31', ven: '中華電信', item: '通信費 (3月份)', vat: '12125173', po: '', pretax: 2000, baseTax: 100, ocrTax: 100, total: 2100, errType: 'STP', errTitle: '✅ STP 自動過帳 (FB60)', errMsg: '金額與 E-WH 授權完美吻合。系統已自動寫入 SAP，並回寫憑證號碼 FI-9900315 至 E-WH。', chipType: 'chip-green', chipText: 'STP 完美吻合', status: 'done', fiGl: '6100-002', fiCc: 'CC-2000' },
+  { id: 9, irn: 'IRN-202604-0022', inv: '無 (電子收據)', date: '115/04/05', ven: '李大明 (EMP-8804)', item: '市區交通費 (Uber)', vat: 'EMP_VENDOR', empId: 'EMP-8804', po: '', pretax: 350, baseTax: 0, ocrTax: 0, total: 350, errType: 'STP', errTitle: '✅ STP 自動過帳 (FB60 代墊)', errMsg: '金額與 E-WH 授權完美吻合。系統已自動呼叫 BAPI 寫入 SAP 員工供應商帳款，並回寫憑證號碼 FI-9900320 至 E-WH。', chipType: 'chip-green', chipText: 'STP 完美吻合', status: 'done', fiGl: '6400-001', fiCc: 'CC-3000' },
+];
+
+let activeIdx = -1; let currentTax = 0; let baseTax = 0;
+function fmt(num) { return num.toLocaleString('en-US'); }
+function q(sel) { return document.querySelector(sel); }
+
+/* ── 原始憑證連結（模擬 SharePoint/DMS 路徑） ── */
+function voucherUrl(irn) {
+  // 生產環境：替換為真實 DMS / SharePoint 文件庫 URL
+  return `https://sharepoint.huahung.internal/invoices/archive/${encodeURIComponent(irn)}.pdf`;
+}
+
+function goto(id, title) {
+  document.querySelectorAll('.screen').forEach(el => el.classList.remove('active'));
+  document.getElementById('screen-' + id).classList.add('active');
+  document.querySelectorAll('.sb-item').forEach(el => el.classList.remove('active'));
+  event.currentTarget.classList.add('active');
+  document.getElementById('topbar-title').innerText = title;
+  if(id === 'dashboard') { initCharts(); renderDashTable(); }
+  if(id === 'history') renderHistory();
+  if(id === 'audit') renderAudit();
+  if(id === 'batch') renderBatch();
+  if(id === 'l25') { renderL25Queue(); const firstPendingL25 = invoices.find(i => i.status === 'l25-pending'); if(firstPendingL25) l25Select(invoices.indexOf(firstPendingL25)); }
+}
+
+function renderQueue() {
+  let html = '';
+  let pendingCount = 0;
+  
+  invoices.forEach((inv, idx) => {
+    if(inv.status !== 'pending') return; /* L3 佇列僅顯示 pending；l25-pending / returned / done 排除 */
+    
+    pendingCount++;
+    const isActive = idx === activeIdx;
+    
+    let displayAmt = `NT$ ${fmt(inv.total)}`;
+    if (inv.currency && inv.currency !== 'TWD') {
+        displayAmt = `NT$ ${fmt(inv.total)} <br><span style="font-size:10px;color:var(--gray4);">(${fmt(inv.origAmt)} ${inv.currency})</span>`;
+    }
+
+    // L3 SLA timer display (24hr alert to proxy and accounting supervisor)
+    const l3Elapsed = inv.l3SlaStart ? Math.floor(calcWorkingHours(inv.l3SlaStart)) : 0; // 排除假日
+    const l3SlaLabel = inv.l3SlaStart ? (l3Elapsed >= 24
+      ? `<div style="font-size:11px;font-weight:700;color:var(--red);margin-top:4px;">⏰ 逾時 ${l3Elapsed} 工作時 — 系統已發送警示至代理人及會計主管（不含假日）</div>`
+      : (l3Elapsed >= 20
+        ? `<div style="font-size:11px;color:var(--amber-hover);margin-top:4px;">⏱ 已累積 ${l3Elapsed} 工作時（距 24 工作時警示還剩 ${24-l3Elapsed} 工作時）</div>`
+        : `<div style="font-size:11px;color:var(--gray4);margin-top:4px;">⏱ 已累積 ${l3Elapsed} 工作時（假日不計）</div>`)) : '';
+
+    html += `<div class="dq-item ${isActive ? 'active' : ''}${l3Elapsed >= 24 ? ' style="border-left:3px solid var(--red);"' : ''}" onclick="selectInvoice(${idx})">
+              <div class="di-inv"><span>${inv.inv}</span><span class="chip ${inv.chipType}">${inv.chipText}</span>${l3Elapsed >= 24 ? '<span class="chip chip-red" style="font-size:10px;margin-left:4px;">⏰ 逾時</span>' : ''}</div>
+              <div class="di-ven">${inv.ven}</div>
+              ${inv.ewhNo ? `<div style="font-size:10px; color:var(--purple-hover); font-weight:600; margin-top:2px;">EWH: ${inv.ewhNo}</div>` : ''}
+              <div class="di-amt" style="line-height:1.2;">${displayAmt}</div>
+              ${l3SlaLabel}
+              <div style="margin-top:5px;"><a class="doc-link-sm" href="${voucherUrl(inv.irn)}" target="_blank" onclick="event.stopPropagation()" title="查閱原始掃描件">📎 原始憑證</a></div>
+            </div>`;
+  });
+  
+  q('#queue-list').innerHTML = html;
+  q('#q-count').innerText = pendingCount;
+  q('#nav-badge').innerText = pendingCount;
+  const l25Count = invoices.filter(i=>i.errType==='G-PO'&&i.status==='l25-pending').length;
+  q('#dash-pending').innerText = pendingCount + l25Count;
+  
+  if(pendingCount === 0) {
+    q('#btn-post').disabled = true;
+    q('#btn-reject').disabled = true;
+    q('.desk-form').style.opacity = '0.4'; 
+    q('.desk-preview').style.opacity = '0.4';
+    
+    q('#pdf-irn').innerText = '無待辦事項';
+    q('#p-inv').innerText = '---';
+    q('#f-inv').innerText = '---';
+  } else {
+    q('.desk-form').style.opacity = '1'; 
+    q('.desk-preview').style.opacity = '1';
+  }
+}
+
+function selectInvoice(idx) {
+  activeIdx = idx; const inv = invoices[idx];
+  
+  if (inv.forceZeroTax) {
+      currentTax = 0;
+      baseTax = 0;
+  } else {
+      currentTax = inv.ocrTax;
+      baseTax = inv.baseTax; 
+  }
+  
+  q('#pdf-irn').innerText = 'IRN: ' + inv.irn; q('#pdf-wm').innerText = inv.irn;
+  // 更新原始憑證連結
+  const docBtn = q('#btn-view-doc');
+  if(docBtn) { docBtn.href = voucherUrl(inv.irn); docBtn.title = inv.irn + ' 原始掃描件'; }
+  q('#p-inv').innerText = inv.inv; q('#p-date').innerText = inv.date;
+  q('#p-vat').innerText = inv.vat === 'EMP_VENDOR' ? (inv.empId || '員工') : inv.vat;
+  q('#p-item').innerText = inv.item;
+  q('#p-po').innerText = inv.po === 'MULTI' ? '請見右側拆分' : (inv.po || inv.ewhNo || '無 (空白)');
+  
+  if (inv.currency && inv.currency !== 'TWD') {
+      q('#p-price').innerHTML = `${fmt(inv.pretax)} <span style="font-size:10px;">TWD</span>`;
+      q('#p-pretax').innerHTML = `${fmt(inv.pretax)} <span style="font-size:10px;">TWD</span>`;
+      q('#p-total').innerHTML = `${fmt(inv.total)} <span style="font-size:10px;">TWD</span><br><span style="font-size:10px;color:var(--gray4);font-weight:400;">(${fmt(inv.origAmt)} ${inv.currency})</span>`;
+      q('#f-pretax').innerText = `NT$ ${fmt(inv.pretax)}`;
+  } else {
+      q('#p-price').innerText = fmt(inv.pretax); q('#p-pretax').innerText = fmt(inv.pretax);
+      q('#p-total').innerText = fmt(inv.total);
+      q('#f-pretax').innerText = 'NT$ ' + fmt(inv.pretax);
+  }
+  
+  q('#p-tax').innerText = fmt(currentTax); 
+  q('#p-tax').className = inv.errType === 'G1' ? 'ip-val ip-hi' : 'ip-val';
+
+  const confirmedTypes = ['G-PO-CONFIRMED', 'G-PO-RESOLVED'];
+  q('#form-status').className = 'chip ' + (inv.status === 'done' ? 'chip-green' : confirmedTypes.includes(inv.errType) ? 'chip-blue' : inv.chipType); 
+  q('#form-status').innerText = inv.status === 'done' ? '已自動過帳' : confirmedTypes.includes(inv.errType) ? '採購已確認' : inv.chipText;
+  
+  const alertBox = q('#form-alert');
+  const isFiRoute = (!inv.po || inv.po === '');
+  
+  if(inv.errType === 'STP') {
+    alertBox.className = `df-alert alert-green`;
+  } else if (inv.errType === 'TR-TAX') {
+    alertBox.className = `df-alert alert-purple`;
+  } else if (inv.errType === 'TR-02') {
+    alertBox.className = `df-alert alert-red`;
+  } else if (inv.errType === 'G-PO-CONFIRMED' || inv.errType === 'G-PO-RESOLVED') {
+    alertBox.className = `df-alert alert-blue`;
+  } else {
+    alertBox.className = `df-alert alert-${isFiRoute ? 'blue' : (inv.errType === 'G1' ? 'red' : 'amber')}`;
+  }
+  alertBox.innerHTML = `<strong>${inv.errTitle}</strong>${inv.errMsg}`;
+  
+  q('#f-inv').innerText = inv.inv; q('#f-ven').innerText = inv.ven;
+  let ownerText = '—';
+  if (inv.poOwner) { ownerText = '👤 ' + inv.poOwner; } 
+  else if (inv.empId) { ownerText = '👤 ' + inv.ven; } 
+  else if (inv.po && inv.po !== 'MULTI' && inv.po !== '—') { ownerText = '👤 李志豪 (採購部)'; }
+  else { ownerText = '👤 系統自動分派'; }
+  const fOwner = q('#f-owner'); if(fOwner) fOwner.innerText = ownerText;
+  q('#f-remark').value = '';
+  q('#lbl-tax-adj').innerText = '稅額調整 (受限於系統參數 ±' + sysParams.taxTolerance + ' 元)';
+
+  if (isFiRoute) {
+    q('#radio-fi').checked = true; switchDocType('FI');
+    const glMap = {'6100-001':'6100-001 水電瓦斯費','6100-002':'6100-002 電話網路費','6200-005':'6200-005 交際費','6400-001':'6400-001 差旅費','6500-003':'6500-003 租金支出'};
+    const ccMap = {'CC-1000':'CC-1000 管理部','CC-2000':'CC-2000 資訊部','CC-3000':'CC-3000 業務部'};
+    if (inv.fiGl) q('#f-gl').value = glMap[inv.fiGl] || inv.fiGl;
+    if (inv.fiCc) q('#f-cc').value = ccMap[inv.fiCc] || inv.fiCc;
+    q('#f-fi-desc').value = inv.item;
+  } else {
+    q('#radio-miro').checked = true; switchDocType('MIRO');
+    if(inv.errType === 'G-PO-CONFIRMED' && inv.confirmedSplits && inv.confirmedSplits.length > 1) {
+      // L2.5 採購已確認多筆 PO 拆分：L3 唯讀再次確認
+      q('#ui-po-single').style.display = 'none'; q('#ui-po-split').style.display = 'block';
+      renderConfirmedSplitUI(inv);
+    } else {
+      q('#ui-po-single').style.display = 'block'; q('#ui-po-split').style.display = 'none';
+      const poLabel = (inv.errType === 'G-PO-CONFIRMED' || inv.errType === 'G-PO-RESOLVED')
+        ? inv.po + ' ✅ 採購已確認'
+        : inv.po + ' (可收: ' + fmt(inv.total+50000) + ')';
+      q('#f-po').innerHTML = `<option value="${inv.po}">${poLabel}</option>`;
+      checkPostReady();
+    }
+  }
+
+  q('#btn-post').disabled = false;
+  q('#btn-reject').disabled = false;
+  q('#radio-miro').disabled = false;
+  q('#radio-fi').disabled = false;
+  q('#btn-tax-minus').disabled = false;
+  q('#btn-tax-plus').disabled = false;
+  q('#f-fi-desc').disabled = false;
+  q('#f-remark').disabled = false;
+
+  updateTaxUI(); renderQueue();
+}
+
+function switchDocType(type) {
+  const btnPost = q('#btn-post');
+  const btnReject = q('#btn-reject');
+
+  if(type === 'MIRO') {
+    q('#ui-group-miro').style.display = 'block';
+    q('#ui-group-fi').style.display = 'none';
+    if(invoices[activeIdx].status !== 'done') btnPost.className = 'btn btn-primary btn-block';
+    
+    btnReject.innerText = '退回供應商';
+    btnReject.setAttribute('onclick', 'rejectVendor()');
+    
+    checkPostReady();
+  } else {
+    q('#ui-group-miro').style.display = 'none';
+    q('#ui-group-fi').style.display = 'block';
+    if(invoices[activeIdx].status !== 'done') btnPost.className = 'btn btn-purple btn-block';
+    
+    q('#f-gl').disabled = true;
+    q('#f-cc').disabled = true;
+    
+    btnReject.innerText = '退回送件人 (作廢 E-WH)';
+    btnReject.setAttribute('onclick', 'rejectEWH()');
+
+    validateFiForm();
+  }
+}
+
+function validateFiForm() {
+  const gl = q('#f-gl').value && q('#f-gl').value !== '—'; 
+  const cc = q('#f-cc').value && q('#f-cc').value !== '—';
+  const desc = q('#f-fi-desc') ? q('#f-fi-desc').value.trim() : '';
+  if(invoices[activeIdx].status !== 'done') {
+      q('#btn-post').disabled = !(gl && cc && desc.length > 0);
+  }
+}
+
+let splits =[];
+function renderSplitUI(inv) { splits =[{ po: 'PO-00801', amt: 100000 }, { po: 'PO-00799', amt: 131000 }]; drawSplitRows(); }
+function renderConfirmedSplitUI(inv) {
+  // 顯示 L2.5 採購已確認的拆分，L3 唯讀再次確認
+  const list = q('#split-list');
+  list.innerHTML = (inv.confirmedSplits || []).map(s =>
+    `<div class="po-split-item" style="background:var(--green-lt);border-color:var(--green);">
+      <span class="f-input" style="flex:1;padding:4px 8px;background:var(--green-lt);font-family:var(--mono);font-weight:600;color:var(--text-main);border:none;">✅ ${s.po}</span>
+      <input type="text" class="f-input" value="${fmt(s.amt)}" disabled style="max-width:90px;text-align:right;font-family:var(--mono);font-weight:600;background:var(--green-lt);">
+    </div>`
+  ).join('');
+  const addBtn = q('#btn-add-split');
+  if(addBtn) { addBtn.disabled = true; addBtn.style.display = 'none'; }
+  const splitNote = q('#split-calc');
+  if(splitNote) {
+    const sum = (inv.confirmedSplits||[]).reduce((a,s)=>a+s.amt,0);
+    splitNote.innerHTML = `<span style="color:var(--green-hover);font-weight:600;">✅ 採購已確認分配：${fmt(sum)} / 總額：${fmt(inv.total)}（唯讀，L3 僅再次確認）</span>`;
+  }
+  q('#btn-post').disabled = false;
+}
+function drawSplitRows() {
+  q('#split-list').innerHTML = splits.map((s, i) => `
+    <div class="po-split-item">
+      <select class="f-input"><option ${s.po==='PO-00801'?'selected':''}>PO-00801</option><option ${s.po==='PO-00799'?'selected':''}>PO-00799</option><option ${s.po==='PO-00705'?'selected':''}>PO-00705</option></select>
+      <input type="text" class="f-input" value="${s.amt}" oninput="updateSplitAmt(${i}, this.value)">
+      <div class="remove-btn" onclick="removeSplit(${i})" style="cursor:pointer; padding:0 4px;">✕</div>
+    </div>`).join(''); calcSplitTotal();
+}
+function addSplitRow() { splits.push({ po: 'PO-00705', amt: 0 }); drawSplitRows(); }
+function removeSplit(i) { splits.splice(i, 1); drawSplitRows(); }
+function updateSplitAmt(i, val) { splits[i].amt = parseInt(val.replace(/,/g, '')) || 0; calcSplitTotal(); }
+function calcSplitTotal() {
+  const inv = invoices[activeIdx]; const sum = splits.reduce((acc, s) => acc + s.amt, 0); const calcText = q('#split-calc');
+  if(sum === inv.total) calcText.innerHTML = `已分配: <span style="color:var(--green)">${fmt(sum)}</span> / 總額: <span class="mono">${fmt(inv.total)}</span> ✓`;
+  else calcText.innerHTML = `已分配: <span style="color:var(--red)">${fmt(sum)}</span> / 總額: <span class="mono">${fmt(inv.total)}</span>`;
+  checkPostReady(sum === inv.total);
+}
+
+function updateTaxUI() {
+  if(activeIdx === -1) return;
+  const inv = invoices[activeIdx]; 
+  const total = inv.pretax + currentTax;
+  
+  if (inv.currency && inv.currency !== 'TWD') {
+      q('#f-total').innerHTML = `NT$ ${fmt(total)} <span style="font-size:10px;color:var(--gray4);font-weight:400;">(${fmt(inv.origAmt)} ${inv.currency})</span>`;
+  } else {
+      q('#f-total').innerText = 'NT$ ' + fmt(total);
+  }
+  
+  q('#f-tax').innerText = fmt(currentTax); 
+  q('#p-tax').innerText = fmt(currentTax);
+  
+  const stat = q('#tax-status');
+  
+  if (inv.forceZeroTax) {
+      q('#btn-tax-minus').disabled = true;
+      q('#btn-tax-plus').disabled = true;
+      stat.innerText = '強制歸零 (V0)';
+      stat.className = 'chip chip-purple';
+  } else {
+      const diff = currentTax - baseTax; 
+      if(diff === 0) { stat.className = 'chip chip-green'; stat.innerText = '與計算相符'; } 
+      else { stat.className = 'chip chip-amber'; stat.innerText = `差異 ${diff>0?'+':''}${diff}`; }
+      
+      if(inv.status !== 'done') {
+        q('#btn-tax-minus').disabled = (currentTax <= baseTax - sysParams.taxTolerance);
+        q('#btn-tax-plus').disabled  = (currentTax >= baseTax + sysParams.taxTolerance);
+      }
+  }
+}
+
+function adjTax(delta) { 
+  const next = currentTax + delta; 
+  if(next >= baseTax - sysParams.taxTolerance && next <= baseTax + sysParams.taxTolerance) { 
+    currentTax = next; updateTaxUI(); 
+  } 
+}
+
+function checkPostReady(splitOk = true) {
+  const type = document.querySelector('input[name="docType"]:checked').value;
+  if(invoices[activeIdx].status === 'done') return;
+  if(type === 'MIRO' && invoices[activeIdx].errType === 'G-PO-CONFIRMED' && invoices[activeIdx].confirmedSplits && invoices[activeIdx].confirmedSplits.length > 1) {
+    q('#btn-post').disabled = !splitOk;
+  } else if (type === 'FI') {
+    validateFiForm();
+  } else {
+    q('#btn-post').disabled = false;
+  }
+}
+
+function postToSap() {
+  const type = document.querySelector('input[name="docType"]:checked').value;
+  const btn = q('#btn-post'); 
+  btn.innerText = 'SAP BAPI 連線中…'; btn.disabled = true;
+  
+  setTimeout(() => { 
+    const sapMsg = type === 'MIRO' 
+      ? '憑證已寫入 SAP MIRO (物流校驗)' 
+      : '憑證已寫入 FB60，且憑證號碼已成功回寫至 E-WH';
+    showToast(sapMsg);
+    markDone();
+    // Trigger GOS attachment flow (DEMO)
+    setTimeout(() => showGosModal(type), 600);
+  }, 800);
+}
+
+function showGosModal(type) {
+  const inv = invoices[activeIdx] || {};
+  const irn = inv.irn || 'IRN-202604-xxxx';
+  const vendorId = inv.vat || '00000000';
+  const invNo = (inv.inv || 'UNKNOWN').replace(/[^A-Za-z0-9\-]/g, '');
+  const today = '20260401';
+  const fname = type === 'MIRO'
+    ? `${irn}_${vendorId}_${invNo}_${today}.pdf`
+    : `${irn}_${inv.ven ? inv.ven.match(/EMP-\d+/)?.[0] || vendorId : vendorId}_EWH-2026-00xxx_${today}.pdf`;
+
+  // Reset steps
+  ['gos-s1','gos-s2','gos-s3'].forEach((id,i) => {
+    const el = q(`#${id}`);
+    el.style.opacity = i === 0 ? '1' : '0.4';
+    el.style.background = 'var(--gray0)';
+    el.style.borderColor = 'var(--border)';
+    el.querySelector('.gos-ico').innerText = '⏳';
+  });
+  q('#gos-result').style.display = 'none';
+  q('#gos-close-btn').style.display = 'none';
+  q('#gos-filename').innerText = fname;
+  q('#gosModal').classList.add('open');
+
+  function stepDone(id, next) {
+    const el = q(`#${id}`);
+    el.style.background = 'var(--green-lt)';
+    el.style.borderColor = 'var(--green)';
+    el.querySelector('.gos-ico').innerText = '✅';
+    if(next) { const nel = q(`#${next}`); nel.style.opacity = '1'; }
+  }
+  setTimeout(() => stepDone('gos-s1', 'gos-s2'), 700);
+  setTimeout(() => stepDone('gos-s2', 'gos-s3'), 1400);
+  setTimeout(() => {
+    stepDone('gos-s3', null);
+    q('#gos-result').style.display = 'block';
+    q('#gos-close-btn').style.display = 'block';
+  }, 2100);
+}
+
+function closeGosModal() { q('#gosModal').classList.remove('open'); }
+
+function rejectVendor() { 
+  const reason = prompt("請輸入退回供應商原因：", "格式不符"); 
+  if(reason) { showToast(`發票已退回給供應商`); markDone(); } 
+}
+
+function rejectEWH() { 
+  const reason = prompt("請輸入退回內部送件人原因 (系統將同步註銷 E-WH)：", "科目不符或單據無效"); 
+  if(reason) { 
+    alert("⚠️ 系統已觸發 Webhook，E-WH 表單已標記為「作廢」，並通知申請人。");
+    showToast(`已註銷 E-WH 報支單`); markDone(); 
+  } 
+}
+
+function markDone() { 
+  invoices[activeIdx].status = 'done'; 
+  
+  const nextIdx = invoices.findIndex(i => i.status !== 'done'); 
+  
+  if(nextIdx !== -1) {
+    selectInvoice(nextIdx); 
+  } else { 
+    activeIdx = -1;
+    renderQueue(); 
+  }
+}
+
+function showToast(msg) { const t = q('#toast'); q('#toast-msg').innerText = msg; t.classList.add('show'); setTimeout(() => t.classList.remove('show'), 3000); }
+
+/* ── Dashboard Data & Render ── */
+let chartsInit = false;
+function initCharts() {
+  if(chartsInit) return; chartsInit = true;
+  new Chart(document.getElementById('chartDaily'), {
+    type: 'bar', data: { labels:['3/22','3/23','3/24','3/25','3/26','3/27','3/28'], datasets:[ { label:'STP', data:[220,215,240,198,225,232,201], backgroundColor:'#2563EB', stack:'s' }, { label:'人工', data:[34, 32, 36, 29, 33, 35, 31], backgroundColor:'#F59E0B', stack:'s' }, { label:'退回', data:[5,  4,  6,  3,  4,  5,  3], backgroundColor:'#EF4444', stack:'s' } ]},
+    options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { x: { stacked: true, grid: { display: false } }, y: { stacked: true, grid: { color: '#E2E8F0' } } } }
+  });
+  new Chart(document.getElementById('chartReason'), {
+    type: 'doughnut', data: { labels:['稅額尾差','低信心度','跨多筆 PO','無 PO 費用','其他'], datasets: [{ data:[30,22,17,23,8], backgroundColor:['#2563EB','#F59E0B','#10B981','#8B5CF6','#EF4444'], borderWidth: 0 }] },
+    options: { responsive: true, maintainAspectRatio: false, cutout: '70%', plugins: { legend: { display: false } } }
+  });
+}
+
+function renderDashTable() {
+  q('#dash-table tbody').innerHTML = invoices.map((r, idx) => `<tr><td class="mono">${r.irn}</td><td class="mono">${r.inv}</td><td>${r.ven}</td><td class="mono">${fmt(r.total)}</td><td><span class="chip ${r.chipType}">${r.chipText}</span></td><td><span class="chip ${r.status==='done'?'chip-green':'chip-amber'}">${r.status==='done'?'STP 已過帳':'L3 待核定'}</span></td><td><a class="act-link" onclick="goto('desk','L3：會計核定'); ${r.status!=='done'?`selectInvoice(${idx})`:''}">${r.status==='done'?'檢視憑證':'手動處理'}</a></td></tr>`).join('');
+}
+
+/* ── History Data & Render ── */
+const histData =[
+  // 【情境一】MIRO 異常 (L3 待核定)
+  { irn: 'IRN-202604-0010', inv: 'AB-22653814', ven: '台達電子工業', amt: '104,999', po: 'PO-2026-00831', type:'MIRO', status: '待核定', sc: 'chip-amber', sap: '—', operator: '王儀婷 (會計)', stage: '會計核定', date: '2026/03/28' },
+  { irn: 'IRN-202604-0011', inv: 'CD-31890052', ven: '研華科技',       amt: '48,500',  po: 'PO-2026-00712', type:'MIRO', status: '待核定', sc: 'chip-red', sap: '—', operator: '王儀婷 (會計)', stage: '會計核定', date: '2026/03/27' },
+  { irn: 'IRN-202604-0012', inv: 'EF-09217763', ven: '廣達電腦',       amt: '231,000', po: 'AMBIG',         type:'MIRO', status: '待採購確認', sc: 'chip-amber', sap: '—', operator: '張俊傑 (採購)', stage: 'PO確認', date: '2026/03/27' },
+
+  // 【情境一】MIRO G-PO (L2.5 待採購確認 / 逾時退件)
+  { irn: 'IRN-202604-0030', inv: 'PO-INV-8821', ven: '鴻海精密工業',   amt: '399,000', po: 'AMBIG',         type:'MIRO', status: '待採購確認', sc: 'chip-amber',  sap: '—', operator: '王菁會 (採購)', stage: 'PO確認', date: '2026/04/02' },
+  { irn: 'IRN-202604-0031', inv: 'MF-20260401-3',ven: '台積電',         amt: '1,312,500',po: 'AMBIG',       type:'MIRO', status: '待採購確認', sc: 'chip-amber',  sap: '—', operator: '王菁會 (採購)', stage: 'PO確認', date: '2026/04/01' },
+  { irn: 'IRN-202604-0032', inv: 'NX-20260331-7',ven: '英業達',         amt: '189,000', po: 'AMBIG',         type:'MIRO', status: '代理通知中', sc: 'chip-amber',    sap: '—', operator: '系統 (24hr通知)', stage: '', date: '2026/03/31' },
+
+  // 【情境二/三】FI / 代墊 異常 (L3 待核定)
+  { irn: 'IRN-202604-0013', inv: '無 (熱感紙)',  ven: '陳建宏 (EMP-8801)', amt: '2,150',  po: '—',            type:'FB60', status: '待核定', sc: 'chip-red',   sap: '—', operator: '王儀婷 (會計)', stage: '會計核定', date: '2026/04/01', gl:'6400-001', cc:'CC-3000', ewh:'EWH-2026-00401' },
+  { irn: 'IRN-202604-0014', inv: 'AB-99887766',  ven: '林雅婷 (EMP-8802)', amt: '10,500', po: '—',            type:'FB60', status: '待核定', sc: 'chip-purple',sap: '—', operator: '王儀婷 (會計)', stage: '會計核定', date: '2026/04/02', gl:'6200-005', cc:'CC-3000', ewh:'EWH-2026-00403' },
+  { irn: 'IRN-202604-0015', inv: 'THSR-0403-12', ven: '張志明 (EMP-8803)', amt: '1,490',  po: '—',            type:'FB60', status: '待核定', sc: 'chip-red',   sap: '—', operator: '王儀婷 (會計)', stage: '會計核定', date: '2026/04/03', gl:'6400-001', cc:'CC-3000', ewh:'EWH-2026-00408' },
+  { irn: 'IRN-202604-0016', inv: '無 (電子收據)', ven: '王建國 (EMP-8890)', amt: '680',    po: '—',            type:'FB60', status: '待核定', sc: 'chip-red',   sap: '—', operator: '王儀婷 (會計)', stage: '會計核定', date: '2026/04/03', gl:'6400-001', cc:'CC-3000', ewh:'EWH-2026-00411' },
+
+  // 【情境二】FI 異常 (L3 待核定)
+  { irn: 'IRN-202604-0040', inv: 'WA-20260401-8', ven: '台灣自來水公司', amt: '29,925', po: '—', type:'FB60', status: '待核定', sc: 'chip-amber', sap: '—', operator: '王儀婷 (會計)', stage: '會計核定', date: '2026/04/01', gl:'6100-001', cc:'CC-1000', ewh:'EWH-2026-00415' },
+  { irn: 'IRN-202604-0041', inv: 'SC-88776655', ven: '中興保全股份有限公司', amt: '36,750', po: '—', type:'FB60', status: '待核定', sc: 'chip-red', sap: '—', operator: '王儀婷 (會計)', stage: '會計核定', date: '2026/04/02', gl:'6500-003', cc:'CC-1000', ewh:'EWH-2026-00420' },
+
+  // 【全情境】STP 正常件 (已自動過帳)
+  { irn: 'IRN-202604-0020', inv: 'ST-11223344', ven: '聯發科技',       amt: '128,100', po: 'PO-2026-00901', type:'MIRO', status: '已過帳', sc: 'chip-green', sap: '5105000123', operator: '系統 (STP)', stage: '', date: '2026/03/31' },
+  { irn: 'IRN-202604-0021', inv: 'XY-99887766', ven: '中華電信',       amt: '2,100',   po: '—',            type:'FB60', status: '已過帳', sc: 'chip-green', sap: 'FI-9900315', operator: '系統 (STP)', stage: '', date: '2026/03/31', gl:'6100-002', cc:'CC-2000', ewh:'EWH-2026-00312' },
+  { irn: 'IRN-202604-0022', inv: 'UBER-0405',   ven: '李大明 (EMP-8804)', amt: '350',   po: '—',            type:'FB60', status: '已過帳', sc: 'chip-green', sap: 'FI-9900320', operator: '系統 (STP)', stage: '', date: '2026/04/05', gl:'6400-001', cc:'CC-3000', ewh:'EWH-2026-00414' },
+
+  // 【歷程備查】過去的已過帳件 (作為展示 ERR-TR-02 重複報帳防禦的母體紀錄)
+  { irn: 'IRN-202603-0188', inv: 'THSR-0403-12', ven: '張志明 (EMP-8803)', amt: '1,490',  po: '—',            type:'FB60', status: '已過帳', sc: 'chip-green', sap: 'FI-9900188', operator: '王儀婷 (會計)', stage: '', date: '2026/03/15', gl:'6400-001', cc:'CC-3000', ewh:'EWH-2026-00290' },
+];
+
+// ════════════════════════════════════════════════════════════════
+// ── SLA 工作時數引擎：排除週末及國定假日（ERR-06 / L3 / L2.5）──
+// ════════════════════════════════════════════════════════════════
+
+// 台灣 2026 年國定假日（含補假，依行政院公告）
+const TW_HOLIDAYS = new Set([
+  '2026-01-01', // 元旦
+  '2026-01-23', // 春節補假
+  '2026-01-26', '2026-01-27', '2026-01-28',
+  '2026-01-29', '2026-01-30', // 春節假期
+  '2026-02-28', // 和平紀念日
+  '2026-04-03', '2026-04-04', // 兒童節 / 清明節
+  '2026-05-01', // 勞動節
+  '2026-06-19', // 端午節
+  '2026-09-25', // 中秋節
+  '2026-10-09', '2026-10-10', // 國慶日及補假
+  '2026-12-25', // 聖誕節（視公司政策）
+]);
+
+/** 判斷某時間點是否屬於「非工作日」（週六、日或國定假日） */
+function isNonWorkingDay(tsOrDate) {
+  const d = (tsOrDate instanceof Date) ? tsOrDate : new Date(tsOrDate);
+  const dow = d.getDay(); // 0=日, 6=六
+  if (dow === 0 || dow === 6) return true;
+  const key = `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+  return TW_HOLIDAYS.has(key);
+}
+
+/**
+ * 計算自 startMs 至今已累積的「工作小時數」
+ * 計算邏輯：逐日掃描，非工作日（週末 / 假日）整日跳過，工作日計入全天 24 小時
+ * 適用於 SLA 門檻判斷（L3：24工作小時；L2.5：24工作小時）
+ */
+function calcWorkingHours(startMs) {
+  const now = Date.now();
+  if (!startMs || startMs >= now) return 0;
+  let elapsed = 0;
+  let cursor = startMs;
+  while (cursor < now) {
+    const d = new Date(cursor);
+    // 取當天 00:00:00 的下一天時間點
+    const nextDay = new Date(d.getFullYear(), d.getMonth(), d.getDate() + 1).getTime();
+    const segEnd = Math.min(nextDay, now);
+    if (!isNonWorkingDay(d)) {
+      elapsed += (segEnd - cursor) / 3600000; // 轉換為小時
+    }
+    cursor = nextDay;
+  }
+  return elapsed;
+}
+
+/**
+ * 計算距離「下一個工作小時節點」還剩多少毫秒
+ * 用於倒數計時顯示（下次通知還剩 HH:MM:SS）
+ */
+function msUntilNextWorkingHour() {
+  const now = new Date();
+  // 若現在是非工作日，找到下個工作日的 00:00:00
+  let d = new Date(now);
+  while (isNonWorkingDay(d)) {
+    d = new Date(d.getFullYear(), d.getMonth(), d.getDate() + 1);
+  }
+  if (d.toDateString() === now.toDateString()) {
+    // 今天是工作日：下一小時就是下個工作小時
+    return 3600000 - (now.getMinutes()*60000 + now.getSeconds()*1000 + now.getMilliseconds());
+  }
+  // 非工作日：到下個工作日 00:00 的毫秒數
+  return d.getTime() - now.getTime();
+}
+
+// ════════════════════════════════════════════════════════════════
+
+// ── 重複投件防護：所有進行中狀態 (ERR-06 修訂版) ──
+// 凡發票已進入以下任一狀態，視為「系統鎖定中」，不得重複投件
+const ACTIVE_STATUSES = new Set(['pending', 'l25-pending']);
+function isInSystem(invOrIrn) {
+  const irn = typeof invOrIrn === 'string' ? invOrIrn : invOrIrn.irn;
+  const inv = invOrIrn.inv !== undefined ? invOrIrn : null;
+  // Check by IRN in active invoices
+  return invoices.some(i => (i.irn === irn || (inv && i.inv === inv.inv && i.ven === inv.ven)) && ACTIVE_STATUSES.has(i.status));
+}
+// Status labels for locked invoices
+const ACTIVE_STATUS_LABEL = {
+  'pending':     '⛔ L3 待核定',
+  'l25-pending': '⛔ L2.5 待採購確認',
+};
+function getActiveLabel(irn) {
+  const found = invoices.find(i => i.irn === irn && ACTIVE_STATUSES.has(i.status));
+  if (!found) return null;
+  // Distinguish proxy-notified from regular l25-pending
+  if (found.status === 'l25-pending' && found.slaStart && calcWorkingHours(found.slaStart) >= 24) {
+    return '⛔ L2.5 代理通知中';
+  }
+  return ACTIVE_STATUS_LABEL[found.status] || '⛔ 系統處理中';
+}
+
+let histSortCol = '';
+let histSortDir = 1;
+function sortHistory(col) {
+  if (histSortCol === col) histSortDir *= -1;
+  else { histSortCol = col; histSortDir = 1; }
+  
+  histData.sort((a,b) => {
+    let va = a[col] || ''; let vb = b[col] || '';
+    if (col === 'amt') {
+      va = parseInt(va.replace(/,/g,''))||0;
+      vb = parseInt(vb.replace(/,/g,''))||0;
+    }
+    return va > vb ? histSortDir : (va < vb ? -histSortDir : 0);
+  });
+  renderHistory();
+}
+
+function renderHistory() {
+  // 自動更新標題筆數
+  const titleEl = document.querySelector('#history-count');
+  if(titleEl) titleEl.innerText = histData.length;
+
+  q('#history-list').innerHTML = histData.map(r => {
+    const typeBadge = r.type === 'FB60'
+      ? `<span class="chip chip-purple" style="font-size:10px;">FB60</span>`
+      : `<span class="chip chip-blue" style="font-size:10px;">MIRO</span>`;
+    let miroPoText = r.po;
+    if (r.po === 'MULTI') miroPoText = '<span style="color:var(--blue-hover);">多筆 PO 拆分</span>';
+    if (r.po === 'AMBIG') miroPoText = '<span style="color:var(--amber-hover);">行項模糊 (待確認)</span>';
+    
+    const poOrGl = r.type === 'FB60'
+      ? `<span style="color:var(--text-main);font-size:11px;font-weight:600;"><span style="color:var(--purple-hover);">EWH:</span> ${r.ewh||'—'}</span><br><span style="color:var(--gray4);font-size:10px;">科目: ${r.gl||'—'}</span>`
+      : `<span class="mono" style="font-weight:600;font-size:12px;">${miroPoText}</span>`;
+
+    // ── ERR-06 修訂：系統鎖定標示 ─────────────────────────────────────────
+    const activeLabel = getActiveLabel(r.irn);
+    const isLocked = !!activeLabel;
+    const lockBadge = isLocked
+      ? `<span class="chip chip-red" style="font-size:10px;margin-left:4px;" title="此發票仍在系統處理中，重複投件將被 ERR-06 自動擋回">${activeLabel}</span>`
+      : '';
+    const lockRow = isLocked
+      ? 'background:rgba(239,68,68,0.04);'
+      : '';
+    const lockTooltip = isLocked
+      ? `<div style="font-size:10px;color:var(--red);margin-top:3px;font-weight:600;">🚫 發票仍在處理中 — 重複投件將被系統自動攔截 (ERR-06)</div>`
+      : '';
+    // ─────────────────────────────────────────────────────────────────────
+
+    // 所在流程標示
+    let stageHtml = '';
+    if (r.stage) {
+      const stageMap = {
+        'PO確認': { screen: 'l25', title: 'L2.5：PO 行項確認', color: 'var(--amber-hover)' },
+        '會計核定': { screen: 'desk', title: 'L3：會計核定', color: 'var(--blue-hover)' },
+        '批次匯入': { screen: 'batch', title: 'L3.5：批次匯入過帳', color: 'var(--green-hover)' },
+      };
+      const s = stageMap[r.stage] || {};
+      stageHtml = `<br><a class="act-link" style="font-size:10px;color:${s.color || 'var(--blue)'};" onclick="event.preventDefault(); document.querySelector('[onclick*=\\&quot;${s.screen}\\&quot;]').click();">📍 ${r.stage}</a>`;
+    }
+    return `<tr style="${lockRow}"><td class="mono">${r.irn}</td><td class="mono">${r.inv}${lockBadge}${lockTooltip}</td><td>${r.ven}</td><td class="mono">${r.amt}</td><td>${typeBadge}</td><td>${poOrGl}</td><td><span class="chip ${r.sc}">${r.status}</span>${stageHtml}</td><td class="mono">${r.sap}</td><td>${r.operator || '—'}</td><td>${r.date}</td><td><a class="doc-link" href="${voucherUrl(r.irn)}" target="_blank" title="${r.irn} 原始掃描件">📎 原始憑證</a></td></tr>`;
+  }).join('');
+}
+
+/* ── Audit Data & Render ── */
+const auditLogs =[
+  { t:'2026/04/05 09:48:22', type:'SAP 總帳過帳', c:'chip-purple', irn:'IRN-202604-0022', u:'system', d:'BAPI_ACC_DOCUMENT_POST 完成 (員工代碼: EMP-8804)，FI 憑證 FI-9900320 生成' },
+  { t:'2026/03/31 09:48:22', type:'SAP 總帳過帳', c:'chip-purple', irn:'IRN-202604-0015', u:'lin_acc', d:'BAPI_ACC_DOCUMENT_POST 完成 (科目: 6100-001)，FI 憑證 FI-9900312 生成，GUI 底表寫入完成' },
+  { t:'2026/03/31 09:20:11', type:'憑證類型切換', c:'chip-amber', irn:'IRN-202604-0014', u:'wang_acc', d:'系統自動判定為費用型 (廠商屬性：租賃業)，路徑切換 MIRO → FB60' },
+  { t:'2026/03/31 08:55:40', type:'L2 驗證豁免', c:'chip-purple', irn:'IRN-202604-0013', u:'system', d:'品名「交際費」命中費用型清單，G6/G7 驗證自動豁免，改執行 G6* 總帳科目查核' },
+  { t:'2026/03/28 14:32:05', type:'人工稅額調整', c:'chip-amber', irn:'IRN-202604-0012', u:'lin_acc', d:'稅額 5,000 → 4,999（-1 元）；備註：符合實體發票，尾差源自廠商系統截斷取整' },
+  { t:'2026/03/28 13:55:12', type:'SAP 過帳成功', c:'chip-green', irn:'IRN-202604-0011', u:'system', d:'BAPI_INCOMINGINVOICE_CREATE 完成，MIRO 憑證 5105000123，GUI 底表寫入完成' },
+  { t:'2026/04/03 15:22:10', type:'主檔驗證失敗', c:'chip-red', irn:'IRN-202604-0016', u:'system', d:'BAPI_ACC_DOCUMENT_POST 錯誤：員工 EMP-8890 供應商代碼不存在；系統阻斷過帳並觸發 MDM 警示' },
+  { t:'2026/03/28 11:20:33', type:'重複請款偵測', c:'chip-red', irn:'IRN-202604-0010', u:'system', d:'發票字軌+號碼+廠商統編 三鍵查核：已存在記錄 IRN #202602-00188；攔截，通知採購主管' },
+];
+function renderAudit() {
+  q('#audit-list').innerHTML = auditLogs.map(r => `<tr><td class="mono">${r.t}</td><td><span class="chip ${r.c}" style="${r.c==='chip-purple'?'background:var(--purple-lt);color:var(--purple-hover)':''}">${r.type}</span></td><td class="mono">${r.irn}</td><td>${r.u}</td><td>${r.d}</td></tr>`).join('');
+  q('#audit-count').innerText = 248 + auditLogs.length;
+}
+
+/* ── Modal Logic ── */
+function openModal(inv, ven, amt) { q('#md-inv').innerText = inv; q('#md-ven').innerText = ven; q('#md-amt').innerText = 'NT$ ' + amt; q('#previewModal').classList.add('open'); }
+function closeModal() { q('#previewModal').classList.remove('open'); }
+
+/* ── Batch Import (整合 MIRO 與 FI 展示) ── */
+const btData = [
+  { irn:'IRN-202604-0031', inv:'ST-29031122', date:'115/03/27', ven:'聯發科技',    vat:'23038958', pretax:122000,  tax:6100,  total:128100,  po:'PO-2026-00901', conf:0.97, status:'ready',  type:'MIRO' },
+  { irn:'IRN-202604-0032', inv:'UV-77654399', date:'115/03/27', ven:'日月光半導體', vat:'22362095', pretax:67500,   tax:3375,  total:70875,   po:'PO-2026-00902', conf:0.99, status:'ready',  type:'MIRO' },
+  { irn:'IRN-202604-0033', inv:'PQ-10293847', date:'115/03/30', ven:'瑞昱半導體',   vat:'22641900', pretax:198000,  tax:9900,  total:207900,  po:'PO-2026-00934', conf:0.96, status:'ready',  type:'MIRO' },
+  { irn:'IRN-202604-0034', inv:'XY-99887766', date:'115/03/31', ven:'中華電信',     vat:'12125173', pretax:2000,    tax:100,   total:2100,    po:'—', conf:0.98, status:'ready',  type:'FB60', ewh:'EWH-2026-00312' },
+  { irn:'IRN-202604-0035', inv:'ZZ-55443322', date:'115/03/31', ven:'台灣自來水公司',vat:'03088301', pretax:1500,    tax:75,    total:1575,    po:'—', conf:0.96, status:'ready',  type:'FB60', ewh:'EWH-2026-00412' },
+  { irn:'IRN-202604-0036', inv:'UBER-0405',   date:'115/04/05', ven:'李大明 (EMP-8804)', vat:'EMP_VENDOR', pretax:350,   tax:0,     total:350,     po:'—', conf:0.95, status:'ready',  type:'FB60', ewh:'EWH-2026-00414' },
+  
+  { irn:'IRN-202604-0010', inv:'AB-22653814', ven:'台達電子工業',  total:104999,  po:'PO-2026-00831', errType:'G2', errText:'稅額尾差 -1 元（4,999 vs 5,000）', status:'anomaly', type:'MIRO' },
+  { irn:'IRN-202604-0011', inv:'CD-31890052', ven:'研華科技',       total:48500,   po:'PO-2026-00712', errType:'G1', errText:'稅額欄 OCR 信心度 0.72 < 閾值 0.85', status:'anomaly', type:'MIRO' },
+  { irn:'IRN-202604-0012', inv:'EF-09217763', ven:'廣達電腦',       total:231000,  po:'AMBIG',         errType:'G-PO', errText:'單張發票對應多筆採購明細，須採購員於 L2.5 完成拆分確認後方可過帳', status:'anomaly', type:'MIRO' },
+  { irn:'IRN-202604-0013', inv:'無 (熱感紙)', ven:'陳建宏 (EMP-8801)', total:2150,  po:'',              errType:'TR-01', errText:'幣別/金額落差，需 L3 核對', status:'anomaly', type:'FB60', ewh:'EWH-2026-00401' },
+  { irn:'IRN-202604-0014', inv:'AB-99887766', ven:'林雅婷 (EMP-8802)', total:10500, po:'',              errType:'FB60', errText:'交際費進項強制歸零，需 L3 核准', status:'anomaly', type:'FB60', ewh:'EWH-2026-00403' },
+  { irn:'IRN-202604-0015', inv:'THSR-0403-12', ven:'張志明 (EMP-8803)', total:1490,  po:'',              errType:'TR-02', errText:'嚴重異常：重複報帳攔截，需 L3 退件作廢', status:'anomaly', type:'FB60', ewh:'EWH-2026-00408' },
+  { irn:'IRN-202604-0016', inv:'無 (電子收據)', ven:'王建國 (EMP-8890)', total:680,    po:'',              errType:'TR-03', errText:'員工供應商主檔 EMP-8890 不存在或已凍結，需 MDM 修復後重送', status:'anomaly', type:'FB60', ewh:'EWH-2026-00411' },
+];
+const errChip = { G1:'chip-red', G2:'chip-amber', G6:'chip-red', 'G-PO':'chip-amber', FB60:'chip-purple', 'TR-01':'chip-red', 'TR-02':'chip-red', 'TR-03':'chip-red', 'FI-01':'chip-amber', 'FI-04':'chip-red', 'MANUAL':'chip-amber' };
+let btSel = new Set(); let btPosted = new Set(); let btActiveIrn = null;
+
+function renderBatch() {
+  const normal = btData.filter(r => r.status === 'ready'); const anom = btData.filter(r => r.status === 'anomaly');
+  q('#bt-ok').innerText = normal.length; q('#bt-err').innerText = anom.length;
+  q('#bt-ok-chip').innerText = normal.length + ' 筆';
+
+  q('#bt-ok-tbody').innerHTML = normal.map(r => {
+    const posted = btPosted.has(r.irn); const sel = btSel.has(r.irn) && !posted; const active = r.irn === btActiveIrn;
+    const typeBadge = r.type==='FB60' ? `<span class="chip chip-purple" style="font-size:10px;margin-left:4px;">FB60</span>` : `<span class="chip chip-blue" style="font-size:10px;margin-left:4px;">MIRO</span>`;
+    const poOrEwh = r.type==='FB60' && r.ewh ? `<span style="color:var(--purple-hover);">EWH:</span> ${r.ewh}` : r.po;
+    return `<tr class="ok-row${sel?' sel':''}${active?' active-preview':''}" onclick="btSelectRow('${r.irn}',event)">
+      <td onclick="event.stopPropagation()"><input type="checkbox" class="row-cb" ${sel?'checked':''} ${posted?'disabled':''} onchange="btToggleRow('${r.irn}',this.checked)"></td>
+      <td class="mono">${r.irn}</td>
+      <td class="mono" style="line-height:1.6;">${r.inv}<br><a class="doc-link" href="${voucherUrl(r.irn)}" target="_blank" onclick="event.stopPropagation()" title="${r.irn} 原始掃描件" style="font-size:10px;padding:1px 6px;">📎 原始憑證</a></td>
+      <td>${r.ven}${typeBadge}</td><td class="mono" style="font-weight:600;">NT$ ${fmt(r.total)}</td><td class="mono" style="font-size:11px;font-weight:600;color:var(--text-main);">${poOrEwh}</td>
+      <td><span style="font-family:var(--mono);font-weight:700;color:var(--green-hover);">${r.conf.toFixed(2)}</span></td>
+      <td>${posted ? '<span class="chip chip-green">✓ 已過帳</span>' : '<span class="chip chip-gray">待過帳</span>'}</td>
+      </tr>`;
+  }).join('');
+
+  const selCount = [...btSel].filter(irn => !btPosted.has(irn)).length;
+  q('#bt-sel').innerText = selCount; q('#btn-bt-post').disabled = selCount === 0;
+  if(q('#bt-chk-all')) q('#bt-chk-all').checked = selCount > 0 && selCount === normal.filter(r => !btPosted.has(r.irn)).length;
+}
+
+function btSelectRow(irn, e) {
+  if(e && e.target.type === 'checkbox') return;
+  btActiveIrn = irn; const r = btData.find(d => d.irn === irn); if(!r || r.status !== 'ready') return;
+  q('#bp-empty').style.display = 'none'; q('#bp-paper').style.display = 'block';
+  q('#bp-irn-chip').innerText = r.irn; q('#bp-wm').innerText = r.irn;
+  q('#bp-inv').innerText = r.inv; q('#bp-date').innerText = r.date; q('#bp-vat').innerText = r.vat;
+  q('#bp-pretax').innerText = fmt(r.pretax); q('#bp-tax').innerText = fmt(r.tax); q('#bp-total').innerText = fmt(r.total);
+  q('#bp-po').innerText = r.po; q('#bp-conf').innerText = r.conf.toFixed(2);
+  const badge = q('#bp-status-badge'); const posted = btPosted.has(r.irn);
+  badge.style.background = posted ? 'var(--green-lt)' : 'var(--blue-lt)';
+  badge.style.color = posted ? 'var(--green-hover)' : 'var(--blue-hover)';
+  badge.innerText = posted ? '✓ 已寫入 SAP' : 'STP 驗證通過 · 待過帳';
+  renderBatch();
+}
+
+function btToggleRow(irn, checked) { if(!btPosted.has(irn)) { checked ? btSel.add(irn) : btSel.delete(irn); renderBatch(); } }
+function btToggleAll(checked) { btData.filter(r => r.status === 'ready' && !btPosted.has(r.irn)).forEach(r => checked ? btSel.add(r.irn) : btSel.delete(r.irn)); renderBatch(); }
+function btSelectAll() { btData.filter(r => r.status === 'ready' && !btPosted.has(r.irn)).forEach(r => btSel.add(r.irn)); renderBatch(); }
+function btClearAll()  { btSel.clear(); renderBatch(); }
+
+function btFlagAnomaly() {
+  if (!btActiveIrn) return;
+  const r = btData.find(d => d.irn === btActiveIrn);
+  if (!r || r.status !== 'ready') { showToast('請先點選一筆正常發票'); return; }
+  if (btPosted.has(r.irn)) { showToast('此筆已過帳，無法轉移'); return; }
+  
+  const reason = prompt('請輸入異常原因（例：發票號碼不符、金額有誤）：');
+  if (reason === null) return; // 取消
+  
+  r.status = 'anomaly';
+  r.errType = 'MANUAL';
+  r.errText = '人工標記異常：' + (reason || '待會計確認');
+  btSel.delete(r.irn);
+  btActiveIrn = null;
+  
+  q('#bp-empty').style.display = 'flex'; q('#bp-paper').style.display = 'none';
+  renderBatch();
+  showToast(`✅ ${r.irn} 已轉入會計核定佇列 (L3)，原因：${reason || '待確認'}`);
+}
+
+function btPost() {
+  const toPost = [...btSel].filter(irn => !btPosted.has(irn)); if(!toPost.length) return;
+  q('#btn-bt-post').disabled = true; q('#bt-prog').classList.add('show');
+  let done = 0;
+  function next() {
+    if(done >= toPost.length) {
+      showToast(`批次完成：${toPost.length} 筆已寫入 SAP (MIRO/FI 自動分流)`); btSel.clear(); q('#bt-prog').classList.remove('show'); q('#btn-bt-post').disabled = false;
+      if(btActiveIrn) btSelectRow(btActiveIrn, null); else renderBatch(); return;
+    }
+    btPosted.add(toPost[done]); done++;
+    q('#bt-prog-fill').style.width = Math.round(done/toPost.length*100) + '%';
+    q('#bt-prog-lbl').innerText = `自動分流過帳 ${done}/${toPost.length}…`;
+    setTimeout(next, 320);
+  }
+  q('#bt-prog-fill').style.width = '0%'; q('#bt-prog-lbl').innerText = 'SAP GUI 連線中…'; setTimeout(next, 500);
+}
+
+
+// ═══════════════════════════════════════
+// L2.5 PO Owner Confirmation Logic
+// ═══════════════════════════════════════
+let l25ActiveIdx = -1;
+let l25Splits = [];
+let l25SlaInterval = null;
+
+const l25Invoices = () => invoices.filter(i => i.errType === 'G-PO' && (i.status === 'l25-pending' || i.status === 'returned'));
+
+function renderL25Queue() {
+  const all = l25Invoices();
+  const pending = all.filter(i => i.status === 'l25-pending');
+  const returned = all.filter(i => i.status === 'returned');
+  let html = '';
+  // Pending items first
+  pending.forEach((inv) => {
+    const globalIdx = invoices.indexOf(inv);
+    const isActive = globalIdx === l25ActiveIdx;
+    const elapsed = Math.floor(calcWorkingHours(inv.slaStart)); // 工作小時（排除假日）
+    const urgency = elapsed >= 8 ? 'color:var(--red);font-weight:700;' : (elapsed >= 4 ? 'color:var(--red);' : (elapsed >= 3 ? 'color:var(--amber-hover);' : ''));
+    const timeLabel = elapsed >= 24 ? `⏰ 已累積 ${elapsed} 工作時 — 代理人通知已觸發（假日不計）` : `⏱ 已累積 ${elapsed} 工作時（假日不計）`;
+    html += `<div class="l25-item ${isActive?'active':''}" onclick="l25Select(${globalIdx})">
+      <div style="display:flex;justify-content:space-between;align-items:center;">
+        <span class="mono" style="font-size:13px;font-weight:600;">${inv.inv}</span>
+        <span class="chip ${inv.chipType}" style="font-size:10px;">${inv.chipText}</span>
+      </div>
+      <div style="font-size:12px;color:var(--gray4);margin:3px 0;">${inv.ven}</div>
+      <div style="font-size:12px;font-family:var(--mono);">NT$ ${fmt(inv.total)}</div>
+      <div style="font-size:11px;margin-top:3px;${urgency}">${timeLabel}　${inv.poOwner}</div>
+    </div>`;
+  });
+  // Returned items (ERR-PO) at the bottom, visually distinct
+  if (returned.length > 0) {
+    html += `<div style="padding:6px 16px;font-size:11px;font-weight:700;color:var(--amber-hover);background:var(--amber-lt);border-top:1px solid var(--border);border-bottom:1px solid var(--border);">⏰ 逾 24hr — 代理人通知中</div>`;
+    returned.forEach((inv) => {
+      const globalIdx = invoices.indexOf(inv);
+      const isActive = globalIdx === l25ActiveIdx;
+      html += `<div class="l25-item ${isActive?'active':''}" onclick="l25Select(${globalIdx})" style="opacity:0.7;">
+        <div style="display:flex;justify-content:space-between;align-items:center;">
+          <span class="mono" style="font-size:13px;font-weight:600;text-decoration:line-through;">${inv.inv}</span>
+          <span class="chip chip-amber" style="font-size:10px;">代理通知中</span>
+        </div>
+        <div style="font-size:12px;color:var(--gray4);margin:3px 0;">${inv.ven}</div>
+        <div style="font-size:11px;color:var(--red-hover);margin-top:3px;">已退回供應商　L3 不受影響</div>
+      </div>`;
+    });
+  }
+  if(!html) html = '<div style="padding:24px;text-align:center;color:var(--gray3);font-size:12px;">✅ 無待確認件</div>';
+  q('#l25-queue-list').innerHTML = html;
+  q('#l25-count').innerText = pending.length;
+  q('#nav-l25-badge').innerText = pending.length;
+  q('#nav-l25-badge').style.display = pending.length ? '' : 'none';
+}
+
+function l25Select(globalIdx) {
+  l25ActiveIdx = globalIdx;
+  const inv = invoices[globalIdx];
+  if(!inv) return;
+
+  // Populate preview
+  q('#l25-pdf-irn').innerText = 'IRN: ' + inv.irn;
+  if(q('#l25-btn-doc')) q('#l25-btn-doc').href = voucherUrl(inv.irn);
+  q('#l25-p-inv').innerText = inv.inv;
+  q('#l25-p-date').innerText = inv.date;
+  q('#l25-p-vat').innerText = inv.vat;
+  q('#l25-p-item').innerText = inv.item;
+  q('#l25-p-po').innerText = 'OCR 識別模糊 — 待確認';
+  q('#l25-p-pretax').innerText = 'NT$ ' + fmt(inv.pretax);
+  q('#l25-p-tax').innerText = 'NT$ ' + fmt(inv.ocrTax);
+  q('#l25-p-total').innerText = 'NT$ ' + fmt(inv.total);
+
+  // Scope note
+  q('#l25-owner-name').innerText = inv.poOwner;
+  l25POFilter = '';
+  const searchEl = document.getElementById('l25-po-search');
+  if(searchEl) searchEl.value = '';
+
+  // Alert
+  const isReturned = inv.status === 'returned';
+  q('#l25-alert').className = `df-alert ${isReturned ? 'alert-red' : 'alert-amber'}`;
+  q('#l25-alert').innerHTML = `<strong>${inv.errTitle}</strong>${inv.errMsg}`;
+
+  // Confirm button state for returned items
+  const confirmBtn = q('#l25-btn-confirm');
+  if (isReturned) {
+    // 隱藏操作表單與正常頁尾，顯示退件面板與退件頁尾
+    q('#l25-form-body').style.display = 'none';
+    q('#l25-returned-panel').style.display = 'block';
+    q('#l25-footer-normal').style.display = 'none';
+    q('#l25-footer-returned').style.display = 'flex';
+    confirmBtn.disabled = true;
+    q('#l25-btn-reject').disabled = true;
+    q('#l25-form-status').innerText = '代理通知中';
+    q('#l25-form-status').className = 'chip chip-amber';
+  } else {
+    // 顯示操作表單與正常頁尾，隱藏退件面板與退件頁尾
+    q('#l25-form-body').style.display = 'block';
+    q('#l25-returned-panel').style.display = 'none';
+    q('#l25-footer-normal').style.display = 'flex';
+    q('#l25-footer-returned').style.display = 'none';
+    confirmBtn.innerText = '✓ 確認送出 → L3';
+    q('#l25-btn-reject').disabled = false;
+    q('#l25-form-status').innerText = '待確認';
+    q('#l25-form-status').className = 'chip chip-amber';
+  }
+
+  // SLA countdown — 每 24hr 通知代理人，不退件
+  if(l25SlaInterval) clearInterval(l25SlaInterval);
+  function updateSla() {
+    const workHrsElapsed = calcWorkingHours(inv.slaStart);
+    const cycleCount = Math.floor(workHrsElapsed / 24); // 每滿 24 工作小時通知一次
+    // 下次通知的實際時鐘剩餘（跳過假日）
+    const nextNotify = msUntilNextWorkingHour(); // 用於倒數顯示
+    if (cycleCount >= 1) {
+      const nh=Math.floor(nextNotify/3600000), nm=Math.floor((nextNotify%3600000)/60000), ns=Math.floor((nextNotify%60000)/1000);
+      q('#l25-sla-timer').innerText = `⏰ 已通知代理人 ${cycleCount} 次｜下個工作時間節點 ${nh}:${String(nm).padStart(2,'0')}:${String(ns).padStart(2,'0')} 後`;
+      q('#l25-sla-timer').style.color = 'var(--amber-hover)';
+    } else {
+      const nh=Math.floor(nextNotify/3600000), nm=Math.floor((nextNotify%3600000)/60000), ns=Math.floor((nextNotify%60000)/1000);
+      q('#l25-sla-timer').innerText = `⏱ 距首次通知（24 工作時），工作時間計時中 ${nh}:${String(nm).padStart(2,'0')}:${String(ns).padStart(2,'0')}`;
+      q('#l25-sla-timer').style.color = nextNotify < 3600000 ? 'var(--amber-hover)' : 'var(--gray4)';
+    }
+  }
+  updateSla();
+  l25SlaInterval = setInterval(updateSla, 1000);
+
+  // Init split rows with first PO option
+  l25Splits = [{ po: (inv.poData || [])[0]?.po || (inv.poOptions||[])[0] || '', amt: inv.total }];
+  l25DrawSplits(inv);
+  renderL25Queue();
+}
+
+let l25POFilter = '';
+
+// Build canonical PO list from poData only (with avail label), fallback to poOptions
+function l25GetPOList(inv) {
+  if (inv.poData && inv.poData.length) {
+    return inv.poData.map(p => ({ po: p.po, avail: p.avail, label: p.po + '（可收 ' + fmt(p.avail) + '）' }));
+  }
+  return (inv.poOptions||[]).map(o => ({ po: o, avail: 0, label: o }));
+}
+
+function l25FilterPO(query) {
+  l25POFilter = query.toLowerCase().trim();
+  const inv = invoices[l25ActiveIdx]; if(!inv) return;
+  const poList = l25GetPOList(inv);
+  const results = q('#l25-po-results');
+  if (!l25POFilter) { results.innerHTML = ''; l25DrawSplits(inv); return; }
+  const matched = poList.filter(p => p.po.toLowerCase().includes(l25POFilter) || p.label.toLowerCase().includes(l25POFilter));
+  if (!matched.length) {
+    results.innerHTML = '<div style="font-size:11px;color:var(--gray3);padding:4px 0;">查無符合的 PO</div>';
+  } else {
+    results.innerHTML = matched.map(p => {
+      const used = l25Splits.some(s => s.po === p.po);
+      return `<div style="display:flex;align-items:center;justify-content:space-between;padding:5px 8px;background:var(--gray0);border:1px solid var(--border);border-radius:var(--r);margin-top:4px;font-size:12px;">
+        <span class="mono" style="font-weight:600;">${p.po}</span>
+        <span style="font-size:11px;color:var(--green-hover);font-family:var(--mono);">可收 ${fmt(p.avail)}</span>
+        ${used
+          ? '<span style="font-size:11px;color:var(--gray3);">已加入</span>'
+          : `<button class="btn btn-primary" style="padding:2px 10px;font-size:11px;" onclick="l25AddPOFromSearch('${p.po}',${p.avail})">＋ 加入</button>`}
+      </div>`;
+    }).join('');
+  }
+  l25DrawSplits(inv);
+}
+
+function l25AddPOFromSearch(po, avail) {
+  const inv = invoices[l25ActiveIdx]; if(!inv) return;
+  if (l25Splits.some(s => s.po === po)) return; // already added
+  const allocated = l25Splits.reduce((a,s)=>a+s.amt,0);
+  const remaining = inv.total - allocated;
+  const suggested = Math.min(avail, remaining > 0 ? remaining : avail);
+  if (l25Splits.length === 1 && l25Splits[0].amt === inv.total) {
+    // First split was auto-set to full amount; reduce it
+    l25Splits[0].amt = Math.max(0, inv.total - suggested);
+  }
+  l25Splits.push({ po, amt: suggested });
+  l25DrawSplits(inv);
+  l25FilterPO(l25POFilter); // refresh search results to show "已加入"
+}
+
+// No-op kept for any residual calls
+function l25RenderPOCards(inv, filter) {}
+
+function l25DrawSplits(inv) {
+  if(!inv) inv = invoices[l25ActiveIdx];
+  const poList = l25GetPOList(inv);
+  q('#l25-split-list').innerHTML = l25Splits.map((s,i)=>{
+    const opts = poList.map(p=>`<option value="${p.po}" ${p.po===s.po?'selected':''}>${p.label}</option>`).join('');
+    return `<div class="po-split-row">
+      <select style="flex:1;padding:5px 6px;border:1px solid var(--border);border-radius:4px;font-size:12px;font-family:var(--mono);background:#fff;" onchange="l25Splits[${i}].po=this.value;">${opts}</select>
+      <input type="text" value="${fmt(s.amt)}" placeholder="金額" oninput="l25UpdateAmt(${i},this.value)" style="width:110px;padding:5px 8px;border:1px solid var(--border);border-radius:4px;font-size:12px;font-family:var(--mono);text-align:right;background:#fff;">
+      ${l25Splits.length>1?`<div onclick="l25RemoveRow(${i})" style="cursor:pointer;padding:0 4px;color:var(--red);font-size:16px;">✕</div>`:''}</div>`;
+  }).join('');
+  l25CalcAmt(inv);
+}
+function l25AddRow() {
+  const inv = invoices[l25ActiveIdx]; if(!inv) return;
+  const poList = l25GetPOList(inv);
+  const usedPOs = l25Splits.map(s=>s.po);
+  const next = poList.find(p=>!usedPOs.includes(p.po)) || poList[0];
+  const allocated = l25Splits.reduce((a,s)=>a+s.amt,0);
+  l25Splits.push({po: next ? next.po : '', amt: Math.max(0, inv.total - allocated)});
+  l25DrawSplits(inv);
+}
+function l25RemoveRow(i) { l25Splits.splice(i,1); const inv = invoices[l25ActiveIdx]; l25DrawSplits(inv); }
+function l25UpdateAmt(i, val) { l25Splits[i].amt = parseInt(val.replace(/,/g,''))||0; l25CalcAmt(invoices[l25ActiveIdx]); }
+
+function l25CalcAmt(inv) {
+  const sum = l25Splits.reduce((a,s)=>a+s.amt,0);
+  const ok = sum === inv.total;
+  const el = q('#l25-amt-check');
+  if(ok) {
+    el.style.background='var(--green-lt)'; el.style.color='var(--green-hover)';
+    el.innerHTML = `✅ 已分配：<strong>${fmt(sum)}</strong>　/　發票總額：<strong>${fmt(inv.total)}</strong>　比對相符`;
+  } else {
+    el.style.background='var(--red-lt)'; el.style.color='var(--red-hover)';
+    el.innerHTML = `❌ 已分配：<strong>${fmt(sum)}</strong>　/　發票總額：<strong>${fmt(inv.total)}</strong>　差異：${fmt(sum-inv.total)}`;
+  }
+  // 確認按鈕只要金額對齊即解鎖（v1.4：不退件，代理通知案件仍可確認）
+  q('#l25-btn-confirm').disabled = !ok;
+}
+
+function l25Confirm() {
+  const inv = invoices[l25ActiveIdx]; if(!inv) return;
+  if (inv.status === 'done') return;
+  const btn = q('#l25-btn-confirm');
+  btn.innerText = '送出中…'; btn.disabled = true;
+  setTimeout(()=>{
+    inv.status = 'pending'; // Move to L3 queue
+    inv.confirmedSplits = JSON.parse(JSON.stringify(l25Splits)); // snapshot for L3 read-only display
+    inv.errType = 'G-PO-CONFIRMED';
+    inv.errTitle = '✅ 採購已確認 → 待 L3 會計再次確認過帳';
+    inv.errMsg = `採購員 ${inv.poOwner} 已完成 PO 確認：${l25Splits.map(s=>`${s.po} NT$${fmt(s.amt)}`).join('、')}。備註：${q('#l25-remark').value||'無'}。<br><strong style="color:var(--blue-hover);">▶ L3 會計：請核對以上分配後執行 MIRO 過帳（唯讀，無需重新拆分）。</strong>`;
+    inv.chipType = 'chip-blue';
+    inv.chipText = '採購已確認';
+    inv.confirmedBy = inv.poOwner;
+    inv.confirmedAt = new Date().toLocaleString('zh-TW');
+    showToast(`✅ PO 確認完成 — ${inv.irn} 已推送至 L3 會計佇列`);
+    if(l25SlaInterval) clearInterval(l25SlaInterval);
+    renderL25Queue();
+    renderQueue();
+    l25ActiveIdx = -1;
+    q('#l25-pdf-irn').innerText = '← 選擇左側待確認件';
+    q('#l25-alert').innerHTML = '<strong>確認完成，已推送至 L3 會計核定佇列</strong>';
+    q('#l25-sla-timer').innerText = '—';
+    q('#l25-form-status').innerText = '已送出';
+    q('#l25-form-status').className = 'chip chip-green';
+    btn.innerText = '✓ 確認送出 → L3';
+  }, 800);
+}
+
+function l25NotifyAgent(inv) {
+  if (!inv || inv.status === 'done') return;
+  const cycleCount = Math.floor(calcWorkingHours(inv.slaStart) / 24); // 每 24 工作小時為一週期
+  inv.errTitle = `⏰ 第 ${cycleCount} 次代理人通知 — 發票待採購確認`;
+  inv.errMsg = `採購員 ${inv.poOwner} 超過 ${cycleCount * 24} 小時未確認 PO 行項。系統已自動通知代理人跟進，發票繼續等待確認，不退件。L3 佇列不受影響。`;
+  inv.chipType = 'chip-amber';
+  inv.chipText = `G-PO 代理通知中 (×${cycleCount})`;
+  showToast(`⏰ 代理人通知 — ${inv.irn} 已第 ${cycleCount} 次自動通知代理人`);
+  q('#l25-alert').className = 'df-alert alert-amber';
+  q('#l25-alert').innerHTML = `<strong>${inv.errTitle}</strong> ${inv.errMsg}`;
+  renderL25Queue();
+  renderQueue();
+}
+
+function l25Reject() {
+  const inv = invoices[l25ActiveIdx]; if(!inv) return;
+  inv.status = 'done';
+  showToast(`↩ 已退回供應商 — ${inv.inv}`);
+  if(l25SlaInterval) clearInterval(l25SlaInterval);
+  renderL25Queue();
+  l25ActiveIdx = -1;
+}
+
+// Boot System
+loadSysParams().then(() => {
+  renderQueue(); renderL25Queue();
+  const firstPending = invoices.findIndex(i => i.status !== 'done');
+  if(firstPending !== -1) selectInvoice(firstPending);
+  startL3SlaWatcher();
+}); 
+
+// ── L3 SLA 監控：24小時未核定 → 自動警示 Email 至代理人及會計主管 ──
+let l3AlertedIrns = new Set();
+function checkL3Sla() {
+  // limit 改為工作小時門檻（24 工作小時 = 排除週末及假日），見 calcWorkingHours()
+  let needsRerender = false;
+  invoices.forEach(inv => {
+    if (inv.status !== 'pending' || !inv.l3SlaStart) return;
+    const elapsed = calcWorkingHours(inv.l3SlaStart);
+    if (elapsed >= 24 && !l3AlertedIrns.has(inv.irn)) { // 24 工作小時（排除假日）
+      l3AlertedIrns.add(inv.irn);
+      needsRerender = true;
+      // 模擬系統發信行為（正式環境接 Power Automate / Logic Apps）
+      console.warn(`[L3 SLA] ⏰ ${inv.irn} 已超過 24hr 未核定 — 系統發送警示 Email 至代理人及會計主管`);
+      showToast(`⏰ L3 SLA 逾時 — ${inv.irn} 已通知代理人及會計主管`);
+    }
+  });
+  if (needsRerender) renderQueue();
+}
+function startL3SlaWatcher() {
+  checkL3Sla(); // 立即執行一次
+  setInterval(() => { checkL3Sla(); renderQueue(); }, 60000); // 每分鐘重新計算
+}
+</script>
+</body>
+</html>
